@@ -5,19 +5,19 @@
   if(!(response.headers.get("content-type")||"").toLowerCase().includes("text/html"))return response;
   let html=await response.text();if(/name=["']xk-proxy-runtime["']/i.test(html))return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
   const sid=session?.id||"unbound",encoded=X.encodeSessionValue(target),base="/__xk__/b/"+encodeURIComponent(sid)+"/"+encoded+"/";
-  const notes='<meta name="xk-proxy-runtime" content="xk-runtime-1.0.0;session='+attr(sid)+';target='+attr(target)+'"><template id="xk-proxy-runtime-notes">XK injected runtime. Session: '+attr(sid)+'. Target: '+attr(target)+'. Origin: '+attr(new URL(target).origin)+'. Storage buckets: localStorage, sessionStorage, IndexedDB, OPFS, CacheStorage, script cookies, BroadcastChannel. Network: fetch, XHR, sendBeacon, WebSocket, popup, links, forms. HTML tags are injected; upstream JS/CSS source is not rewritten. API: window.__XK_PROXY__.</template>';
+  const notes='<meta name="xk-proxy-runtime" content="xk-runtime-1.0.0;session='+attr(sid)+';target='+attr(target)+'"><template id="xk-proxy-runtime-notes">XK injected runtime. Session: '+attr(sid)+'. Target: '+attr(target)+'. Origin: '+attr(new URL(target).origin)+'. Storage buckets: localStorage, sessionStorage, IndexedDB, OPFS, CacheStorage, script cookies, BroadcastChannel. Network: fetch, XHR, sendBeacon, popup, links, forms, Worker and SharedWorker. HTML tags are injected; upstream JS/CSS source is not rewritten. Service Worker registration is fenced to prevent cross-site control. API: window.__XK_PROXY__.</template>';
   const scripts=[
-   '<script src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
-   '<script src="/xk/runtime/storage/local.js"></script>',
-   '<script src="/xk/runtime/storage/indexeddb.js"></script>',
-   '<script src="/xk/runtime/storage/opfs.js"></script>',
-   '<script src="/xk/runtime/storage/cookies.js"></script>',
-   '<script src="/xk/runtime/storage/channels.js"></script>',
-   '<script src="/xk/runtime/network.js"></script>',
-   '<script src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
-   '<script src="/js/runtime-devtools.js"></script>',
-   '<script src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
-   '<script src="/js/eruda-controls.js"></script>'
+   '<script data-xk-runtime="1" src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/indexeddb.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/opfs.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/cookies.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/channels.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/network.js"></script>',
+   '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
+   '<script data-xk-runtime="1" src="/js/runtime-devtools.js"></script>',
+   '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
+   '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>'
   ].join("\n");
   html=html.replace(/<base\b[^>]*>/ig,"");const injection=notes+'<base href="'+base+'">'+scripts;
   if(/<head(?:\s[^>]*)?>/i.test(html))html=html.replace(/<head(?:\s[^>]*)?>/i,m=>m+injection);
