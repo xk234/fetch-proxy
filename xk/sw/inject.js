@@ -9,17 +9,17 @@
   const assets=[
    '<link rel="stylesheet" data-dexx-runtime="1" href="/eruda/n3xn-eruda.css">',
    '<link rel="stylesheet" data-dexx-runtime="1" href="/xk/runtime/dexx-settings.css">',
-   '<script data-xk-runtime="1" src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/indexeddb.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/opfs.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/cookies.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/channels.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/network.js"></script>',
-   '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
-   '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
-   '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/storage/indexeddb.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/storage/opfs.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/storage/cookies.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/storage/channels.js"></script>',
+   '<script defer data-xk-runtime="1" src="/xk/runtime/network.js"></script>',
+   '<script defer data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
+   '<script defer data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
+   '<script defer data-xk-runtime="1" src="/js/eruda-controls.js"></script>',
   ].join("\n");
   html=html.replace(/<base\b[^>]*>/ig,"");const injection=notes+'<base href="'+base+'">'+assets;
   const head=/<head(?:\s[^>]*)?>/i.exec(html);
