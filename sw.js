@@ -101,11 +101,11 @@ function parseTargetRoute(url) {
   }
 
   if (!url.pathname.startsWith("/:xc/")) return null;
-  const payload = url.pathname.slice(5).replace(/\\/$/, "");
+  const payload = url.pathname.slice(5).replace(/\/$/, "");
   if (!payload) return { error: "Missing encoded GitHub Pages target." };
   try {
     const target = new URL(decodeTarget(payload));
-    if (target.protocol !== "https:" || !/(^|\\.)github\\.io$/i.test(target.hostname)) {
+    if (target.protocol !== "https:" || !/(^|\.)github\.io$/i.test(target.hostname)) {
       return { error: "This static proxy accepts HTTPS GitHub Pages targets only (*.github.io)." };
     }
     if (target.username || target.password) return { error: "Credentials are not allowed in target URLs." };
