@@ -1,1 +1,17 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XK Proxy</title><script src="/proxy-client.js"></script></head><body></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05070c">
+<meta name="description" content="DexX FetchProxy static service-worker bootstrap.">
+<title>DexX FetchProxy</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<script src="/proxy-client.js"></script>
+<script>
+(()=>{const report=()=>{document.documentElement.dataset.dexxFetchproxy=document.documentElement.dataset.xkSw||"registering"};window.addEventListener("xk-sw-status",report);report()})();
+</script>
+</body>
+</html>
