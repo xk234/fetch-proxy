@@ -1,77 +1,27 @@
-# XK Cloudflare Pages Proxy 2.0 — Apex
+# XK Fetch Proxy — Service Worker edition (branch s)
 
-A genuinely powerful sticky-origin fetch proxy for Cloudflare Pages.
+This branch is the static-hosting / Service Worker variant. The original Cloudflare Pages Function implementation remains unchanged on \`main\`. The Pages Function entrypoint has been removed from this branch.
 
-This version is based on the same cookie-sticky technique that made the old `git-5y9` proxy successfully unblock MacVG / Seraph, but with major upgrades.
+## Routes
 
-## Why this is stronger
+- \`/:/example.com/path\` — normal rewritten route.
+- \`/:n/example.com/path\` — no-rewrite route.
+- \`/:g/octocat/project/\` — GitHub Pages shortcut for \`https://octocat.github.io/project/\`.
+- After selecting a target, ordinary same-origin paths are resolved against the sticky target origin.
 
-- **Sticky origin cookie** — once you select a target, all relative requests (`/js/...`, `/css/...`, `/assets/...`) automatically go to the correct origin. This is the single biggest reason the old proxy worked for game hubs.
-- Absolute URL rewriting on the first page so navigation stays inside the proxy.
-- Aggressive stripping of CSP, X-Frame-Options, COOP, COEP, etc.
-- Zero-CORS / iframe-friendly headers by default.
-- Protocol force (`xk.proxy.http=0|1`).
-- Per-IP rate limit: **100 requests per minute**.
-- Device IP-hash bans (permanent until you clear them).
+## Request routing
 
-## Usage
+- Requests with a body smaller than 5 MiB are offered to the Wisp bridge first.
+- Requests at or above 5 MiB go directly to the Service Worker's native fetch strategy rotation.
+- If no Wisp adapter answers, the SW falls back to native fetch.
+- Native browser fetch still obeys CORS. A Service Worker cannot bypass upstream CORS; \`no-cors\` creates opaque responses that cannot be read or rewritten. The large direct-fetch lane therefore only works against origins that permit browser CORS.
 
-```
-https://your-proxy.pages.dev/:/example.com
-https://your-proxy.pages.dev/:/https://example.com/some/path
-https://your-proxy.pages.dev/:/y8.com?xk.proxy.http=0
-https://your-proxy.pages.dev/:/mac-web.github.io/macvg/
-```
+## Wisp bridge status
 
-Legacy `/$/` is still accepted for convenience.
+\`proxy-client.js\` implements the SW-to-window MessageChannel contract. A page must provide \`window.__XK_WISP_FETCH__({url, method, headers, body})\` and return \`{status, statusText, headers, buffer}\`, where \`buffer\` is an ArrayBuffer.
 
-### Options (all endpoints)
-
-| Parameter | Values | Default | Meaning |
-|-----------|--------|---------|---------|
-| `xk.proxy.http` | `0` or `1` | `1` (HTTPS) | Force HTTP or HTTPS |
-| `xk.proxy.headers` | `iframe` / `zero` | `iframe` | Zero-CORS + remove frame blockers |
-
-## Rate Limiting & Bans
-
-You need two KV namespaces bound to the Pages project:
-
-| Binding name | Purpose |
-|--------------|---------|
-| `RATE_LIMIT` | Sliding 1-minute request counters |
-| `BANS`       | Permanent device bans |
-
-### How bans work
-
-Every client IP is hashed (SHA-256 + salt → 24 char hex).
-
-To ban a device:
-```
-ban:<ipHash>  = 1
-```
-
-To unban, just delete the key.
-
-The proxy returns the `ipHash` in the 403/429 JSON response so you can easily ban abusers.
+**The DexX Wisp transport adapter is not bundled/connected yet.** DexX's current transport depends on its Scramjet controller, Bare-Mux SharedWorker, WASM assets, and its own root-scope Service Worker. Those pieces must be integrated into this SW rather than merely importing \`offline-proxy.js\`; two independent root-scope Service Workers cannot control the same page at once.
 
 ## Deploy
 
-1. Create a Cloudflare Pages project and connect this repo (or upload the files).
-2. Create two KV namespaces and bind them as `RATE_LIMIT` and `BANS`.
-3. Deploy. No build step required.
-
-## Files
-
-- `_worker.js` — the entire proxy
-
-## Roadmap
-
-- Stronger JS rewriting
-- Encoded modes (`/:b/`, `/:e/`) with URL shuffling
-- Cookie rewriting improvements
-- Optional service-worker injection mode
-- Admin panel for bans / stats
-
----
-
-**XK Proxy 2.0 Apex** — built to actually work on real sites.
+Serve over HTTPS (GitHub Pages or another static HTTPS host). The root \`sw.js\` registers at scope \`/\`. This branch does not use Cloudflare Pages Functions, Workers, or KV namespaces.
