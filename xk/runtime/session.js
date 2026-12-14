@@ -7,7 +7,11 @@
  const randomId=()=>{if(crypto.randomUUID)return crypto.randomUUID().replace(/-/g,"");const b=new Uint8Array(16);crypto.getRandomValues(b);return Array.from(b,n=>n.toString(16).padStart(2,"0")).join("");};
  const routeURL=(value,base=target.href,sid=sessionId)=>{
   const raw=value instanceof Request?value.url:String(value);if(/^\/__xk__\//.test(raw))return raw;
-  const absolute=new URL(raw,base);if(!/^https?:$/.test(absolute.protocol))return raw;
+  const absolute=new URL(raw,base);
+  if(absolute.origin===location.origin&&!/^\/(?:xk|js|eruda|eruda-plugins)\//.test(absolute.pathname)){
+   const upstreamOrigin=new URL(base).origin;absolute=new URL(absolute.pathname+absolute.search,upstreamOrigin);
+  }
+  if(!/^https?:$/.test(absolute.protocol))return raw;
   return "/__xk__/r/"+encodeURIComponent(sid)+"/"+enc(absolute.href);
  };
  const api={version:"xk-runtime-1.0.0",sessionId,target:target.href,origin,hostname:target.hostname,routeURL,baseURL:"/__xk__/b/"+encodeURIComponent(sessionId)+"/"+enc(target.href)+"/",newSessionId:randomId,getTarget(){return target.href;},getSession(){return{id:sessionId,target:target.href,origin};},open(value,name,features){return window.open(routeURL(value,target.href,randomId()),name,features);},note(type,detail){window.dispatchEvent(new CustomEvent("xk-proxy-event",{detail:{type,detail,sessionId,target:target.href}}));}};
