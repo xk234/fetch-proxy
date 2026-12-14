@@ -119,7 +119,8 @@ function responseWithIsolation(response, request) {
 }
 async function fetchGitHubPages(request, target) {
   const source = new URL(request.url);
-  const relativePath = source.pathname.replace(/^\\/+/, "");\n  const upstream = new URL(relativePath + source.search, target);
+  const relativePath = source.pathname.replace(/^\/+/, "");
+  const upstream = new URL(relativePath + source.search, target);
   const headers = new Headers(request.headers);
   for (const name of ["host", "cookie", "origin", "referer", "content-length", "connection"]) headers.delete(name);
   const init = {
