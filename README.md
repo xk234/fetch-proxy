@@ -1,35 +1,79 @@
-# XK Fetch Proxy — Static GitHub Pages edition
+# XK Fetch Proxy — static branch
 
-Branch: `s` ("static"). Intended deployment: Cloudflare Pages static assets at [https://s.xkfp.pages.dev/](https://s.xkfp.pages.dev/). It uses **no Cloudflare Pages Functions, Workers, server endpoints, or KV**. All proxy routing happens in the browser's Service Worker.
+The `s` branch is the static GitHub Pages build for `https://s.xkfp.pages.dev/`.
+It uses a root-scope Service Worker and static assets only: no Cloudflare Pages
+Functions, Workers, or server-side proxy.
 
-## GitHub Pages target selection
+## Route formats
 
-Enter one of these in the address bar:
+All route handlers persist a normalized target in IndexedDB, then redirect to
+the clean proxy root. The selected target is sticky until cleared.
 
-- `https://username.github.io/`
-- `https://username.github.io/repository/`
-- `username/repository`
+| Route | Meaning | Example |
+|---|---|---|
+| `/:u/<user>/<path>` | Explicit GitHub User Pages | `/:u/xk234/idk` → `https://xk234.github.io/idk/` |
+| `/:/<site-url>` | General URL; scheme optional | `/:/example.com/path` |
+| `/:x/<payload>` | DexX codec route | Accepts `~.b(...)`, `~.h...`, `_n3...`, `~n0`, `~u0`, `~n1`, `~n2`, percent-encoded and readable URL forms |
+| `/:xc/<payload>` | Legacy selector route | Retained for old bookmarks |
 
-The UI creates a DexX-compatible `~.b(...)` encoded route under `/:xc/`. The Service Worker decodes and validates an HTTPS `*.github.io` target, persists its full base URL (including a project site's repository path) in IndexedDB, then redirects to the clean proxy root. The hostname is not left in the visible proxy URL. Later requests resolve relative paths against that sticky target.
+A caret (`^`) may stand in for a dot (`.`) in a host, e.g.
+`/:/example^com/path`. If a decoded target is a syntactically valid,
+dotless GitHub account name, it is interpreted as that account's
+`username.github.io` site. This also applies to `/:x/` codec payloads.
 
-The sticky target is shared by tabs in this origin. Use **Clear sticky host** to clear it.
+## Service Worker modules
 
-## Fetch and game compatibility
+The root `sw.js` is a small classic-script entry point. It loads:
 
-- Native Service Worker `fetch()` with CORS; no Wisp, no server relay, and no HTML/CSS/JS rewriting.
-- Streams response bodies through without text conversion, preserving binary assets, WASM, audio/video, and range requests.
-- Keeps request methods, query strings, most request headers, and request bodies.
-- Adds `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` so controlled pages can become cross-origin isolated and use `SharedArrayBuffer` where the browser and game permit it.
-- The first visit installs the Service Worker. Reload once if `navigator.serviceWorker.controller` is not available yet.
+- `xk/sw/config.js` — versions, paths, and constants
+- `xk/sw/storage.js` — sticky target and IndexedDB partitions
+- `xk/sw/codec.js` — DexX-compatible route decoding
+- `xk/sw/routes.js` — route parsing and target normalization
+- `xk/sw/compat.js` — request construction and target-origin metadata
+- `xk/sw/fetch.js` — native fetch and streaming response handling
+- `xk/sw/lifecycle.js` — client claiming and message protocol
 
-## Browser security limits
+The page client registers `/sw.js` with scope `/`, disables update caching,
+checks the active controller's script URL, and performs one guarded reload if
+the page was not controlled after activation. Status is exposed through
+`html[data-xk-sw]` and the `xk-sw-status` event.
 
-This is a **GitHub Pages fetch proxy**, not a general CORS bypass. The upstream must allow the browser's CORS fetch. `no-cors` responses are opaque and cannot be exposed as normal page content. GitHub Pages is the intended upstream class.
+## Transport and compatibility limits
 
-The Service Worker cannot change the browser's real security origin to the upstream origin. It also cannot turn upstream cookies into native first-party cookies or read forbidden `Set-Cookie` headers. Scramjet's virtual browser/cookie compatibility layer is a separate future runtime integration; it is not silently claimed as implemented here.
+This branch currently uses native Service Worker `fetch()`. It can proxy
+upstream sites only when the browser's Fetch/CORS rules permit the response.
+It does not bypass CORS.
 
-COEP isolation can block third-party game assets that are loaded directly from unrelated origins and do not opt into CORS/CORP. Assets requested through the sticky GitHub Pages path are fetched through this proxy. Some games may still need their external dependencies hosted alongside the project or otherwise made COEP-compatible.
+The compatibility module adds target-origin metadata and keeps an origin-keyed
+cookie-partition storage interface ready for a Scramjet transport adapter.
+That is **not yet full Scramjet compatibility**: native Fetch filters
+`Set-Cookie`, forbids script-set `Cookie` request headers, and cannot
+virtualize `document.cookie`, `location.origin`, `window.top`, frame
+relationships, or the DOM URL/referrer model. Those behaviors require the
+actual Scramjet runtime plus its Bare/Wisp transport and document rewriting.
+The DexX codec is reused here; the full Scramjet engine is not yet wired into
+this static fetch path.
 
-## Deployment
+COOP/COEP headers are applied to the shell and proxied responses to support
+cross-origin isolation where all other resource requirements are met.
+Verify `crossOriginIsolated` and `typeof SharedArrayBuffer` after the
+Service Worker controls the page. Third-party resources may still be blocked
+by COEP or upstream CORS.
 
-Deploy branch `s` as static assets with the project root as the Pages build output. The root `sw.js` is registered with scope `/`. No build command or server-side runtime is required.
+## Deployment / testing
+
+Deploy the `s` branch as the Pages project root. After each SW change, wait
+for Pages deployment and reload the origin. In DevTools, check that
+Application → Service Workers shows `/sw.js` with scope `/`, and that
+`navigator.serviceWorker.controller.scriptURL` is
+`https://s.xkfp.pages.dev/sw.js`.
+
+The first visit installs the worker; a guarded reload is used to obtain
+control. If another root-scope worker already owns the origin, close other
+tabs for that origin and reload.
+
+## Clear sticky target
+
+Use the **Clear sticky host** button in the shell. It sends a message to the
+verified controlling worker, clears IndexedDB state, then returns to
+`/?xk.index`.
