@@ -1,2 +1,39 @@
-/* XK SW-to-window Wisp bridge adapter hook */
-(()=>{if(!("serviceWorker"in navigator))return;navigator.serviceWorker.addEventListener("message",async e=>{const m=e.data;if(m?.type!=="XK_WISP_FETCH"||!e.ports?.[0])return;const p=e.ports[0];try{const fn=window.__XK_WISP_FETCH__;if(typeof fn!=="function"){p.postMessage({ok:false,error:"No DexX Wisp adapter connected"});return;}const r=await fn({url:m.url,method:m.method,headers:m.headers||[],body:m.body||null});if(!r)throw Error("Adapter returned no response");const b=r.buffer instanceof ArrayBuffer?r.buffer:await new Response(r.body).arrayBuffer();p.postMessage({ok:true,status:r.status||200,statusText:r.statusText||"",headers:r.headers||[],buffer:b},[b]);}catch(err){p.postMessage({ok:false,error:String(err?.message||err)});}});})();
+/* Static proxy client: target selection and SW controls. */
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  const ready = navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => navigator.serviceWorker.ready);
+  window.XKProxy = {
+    async selectGitHubPages(input) {
+      const raw = String(input || "").trim();
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+      if (url.protocol !== "https:" || !/(^|\.)github\.io$/i.test(url.hostname)) {
+        throw new TypeError("Enter an HTTPS *.github.io URL.");
+      }
+      if (!url.pathname.endsWith("/")) url.pathname += "/";
+      const bytes = new TextEncoder().encode(url.href);
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      const payload = "~.b(" + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "") + ")";
+      await ready;
+      location.assign("/:xc/" + payload + "/");
+    },
+    async clearStickyTarget() {
+      await ready;
+      const controller = navigator.serviceWorker.controller;
+      if (!controller) throw new Error("Reload once so the Service Worker controls this page.");
+      const channel = new MessageChannel();
+      const result = new Promise(resolve => channel.port1.onmessage = event => resolve(event.data));
+      controller.postMessage({ type: "XK_CLEAR_STICKY_TARGET" }, [channel.port2]);
+      return result;
+    },
+    async getStickyTarget() {
+      await ready;
+      const controller = navigator.serviceWorker.controller;
+      if (!controller) return null;
+      const channel = new MessageChannel();
+      const result = new Promise(resolve => channel.port1.onmessage = event => resolve(event.data?.target || null));
+      controller.postMessage({ type: "XK_GET_STICKY_TARGET" }, [channel.port2]);
+      return result;
+    }
+  };
+})();
