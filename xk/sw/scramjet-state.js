@@ -124,7 +124,7 @@
     };
     windows.set(event.source.id, settings);
     event.waitUntil(X.setWindowSettings(event.source.id, settings).catch(error =>
-      console.warn("[XK SW] Could not persist per-window settings:", error)
+      console.warn("[DexX FetchProxy] Could not persist per-window settings:", error)
     ));
     if (windows.size > 250) {
       const cutoff = Date.now() - 30 * 60 * 1000;
