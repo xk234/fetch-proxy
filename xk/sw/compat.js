@@ -30,8 +30,8 @@
     return out;
   };
 
-  const SAFE_CONTENT_TYPES = /^(application\\/(?:x-www-form-urlencoded|multipart\\/form-data|text\\/plain)|text\\/plain)(?:\\s*;|$)/i;
-  const SAFE_LANGUAGE_VALUE = /^[0-9A-Za-z *,\\-.;=]*$/;
+  const SAFE_CONTENT_TYPES = /^(application\/x-www-form-urlencoded|multipart\/form-data|text\/plain)(?:\s*;|$)/i;
+  const SAFE_LANGUAGE_VALUE = /^[0-9A-Za-z *,\-.;=]*$/;
 
   function copyIfSafe(source, destination, name) {
     const value = source.get(name);
@@ -43,7 +43,7 @@
 
   X.buildUpstreamRequest = (request, target) => {
     const source = new URL(request.url), base = new URL(target);
-    const relative = source.pathname.replace(/^\\/+/, "");
+    const relative = source.pathname.replace(/^\/+/, "");
     const upstream = new URL(relative + source.search, base);
 
     // Do not clone all incoming headers. Headers such as X-Requested-With,
@@ -55,7 +55,7 @@
       copyIfSafe(request.headers, headers, name);
     }
     const range = request.headers.get("range");
-    if (range && /^bytes=\\d+-\\d*$/.test(range)) headers.set("range", range);
+    if (range && /^bytes=\d+-\d*$/.test(range)) headers.set("range", range);
 
     const init = {
       method: request.method, headers, mode: "cors", credentials: "omit",
