@@ -25,6 +25,26 @@
     const cleanPath = String(path || "").split("/").filter(Boolean).map(safeDecode).join("/");
     return "https://" + owner.toLowerCase() + ".github.io/" + cleanPath;
   };
+  const normalizeDecodedTarget = decodedValue => {
+    let decoded = String(decodedValue || "").trim().replace(/\\^/g, ".");
+    if (!decoded) throw new Error("Decoded target is empty.");
+    // Any decoded hostname that is a valid GitHub account name and contains
+    // no dot is interpreted as that account's User Pages host.
+    let candidate = decoded;
+    if (/^https?:\\/\\//i.test(candidate)) {
+      const parsed = new URL(candidate);
+      if (!parsed.hostname.includes(".") && USER.test(parsed.hostname)) {
+        return normalizeTarget("https://" + parsed.hostname + ".github.io" + parsed.pathname + parsed.search);
+      }
+    } else {
+      candidate = candidate.replace(/^\\/\\//, "");
+      const host = candidate.split("/")[0];
+      if (host && !host.includes(".") && USER.test(host)) {
+        return normalizeTarget(githubUserTarget(host, candidate.split("/").slice(1).join("/")));
+      }
+    }
+    return normalizeTarget(decoded);
+  };
   const decodeRoutePayload = (pathname, prefix) => {
     const raw = pathname.slice(prefix.length).replace(/\/$/, "");
     if (!raw) throw new Error("Missing route target.");
@@ -39,20 +59,15 @@
     }
     if (path.startsWith("/:x/")) {
       const decoded = decodeRoutePayload(path, "/:x/");
-      return { target: normalizeTarget(decoded), kind: "dexx-codec" };
+      return { target: normalizeDecodedTarget(decoded), kind: "dexx-codec" };
     }
     if (path.startsWith("/:xc/")) {
       const decoded = decodeRoutePayload(path, "/:xc/");
-      return { target: normalizeTarget(decoded), kind: "legacy-codec" };
+      return { target: normalizeDecodedTarget(decoded), kind: "legacy-codec" };
     }
     if (path.startsWith("/:/")) {
       const decoded = decodeRoutePayload(path, "/:/");
-      // No dot in the first host-like segment means username.github.io.
-      const first = decoded.split("/")[0];
-      if (first && !first.includes(".") && USER.test(first)) {
-        return { target: normalizeTarget(githubUserTarget(first, decoded.split("/").slice(1).join("/"))), kind: "implicit-user-pages" };
-      }
-      return { target: normalizeTarget(decoded), kind: "url" };
+      return { target: normalizeDecodedTarget(decoded), kind: "url" };
     }
     return null;
   };
