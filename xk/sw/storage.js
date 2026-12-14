@@ -1,4 +1,4 @@
-/* IndexedDB state: sticky target plus an isolated cookie metadata store for the future Scramjet transport. */
+/* Durable state: default target plus browsing-context-scoped sticky targets. */
 (() => {
   const X = self.XKSW;
   X.openDB = () => new Promise((resolve, reject) => {
@@ -33,19 +33,81 @@
   };
   X.getStickyTarget = async () => X.getState("target");
   X.setStickyTarget = async target => X.setState("target", target);
-  X.clearStickyTarget = async () => X.setState("target", null);
 
-  // Cookie metadata is partitioned by upstream origin. This is storage plumbing,
-  // not a browser-visible cookie implementation: native Fetch filters Set-Cookie
-  // and forbids script-controlled Cookie headers. The Scramjet/Bare transport
-  // adapter must own actual cookie injection and document.cookie virtualization.
-  X.readCookiePartition = async origin => {
-    const all = (await X.getState(X.COOKIE_STORE_KEY)) || {};
-    return all[origin] || [];
+  // A single global target made independent browser tabs overwrite one another.
+  // Keep the global value as the default for new contexts, but bind each
+  // browsing context to its own target and carry it across full navigations.
+  X.clientTargetKey = clientId => "client-target:" + String(clientId || "");
+  X.getClientStickyTarget = async clientId => {
+    if (!clientId) return null;
+    const record = await X.getState(X.clientTargetKey(clientId));
+    if (!record || typeof record.target !== "string") return null;
+    if (Date.now() - Number(record.updatedAt || 0) > 30 * 24 * 60 * 60 * 1000) {
+      await X.setState(X.clientTargetKey(clientId), null);
+      return null;
+    }
+    return record.target;
   };
-  X.writeCookiePartition = async (origin, records) => {
-    const all = (await X.getState(X.COOKIE_STORE_KEY)) || {};
-    all[origin] = Array.isArray(records) ? records : [];
-    await X.setState(X.COOKIE_STORE_KEY, all);
+  X.setClientStickyTarget = async (clientId, target) => {
+    if (!clientId) return;
+    await X.setState(X.clientTargetKey(clientId), { target, updatedAt: Date.now() });
+  };
+  X.setStickyTargetForEvent = async (event, target) => {
+    await X.setStickyTarget(target);
+    const contextId = event?.resultingClientId || event?.clientId || "";
+    if (contextId) await X.setClientStickyTarget(contextId, target);
+  };
+  X.resolveStickyTarget = async event => {
+    const resultingId = event?.resultingClientId || "";
+    const sourceId = event?.clientId || "";
+    let target = resultingId ? await X.getClientStickyTarget(resultingId) : null;
+    if (!target && sourceId) {
+      target = await X.getClientStickyTarget(sourceId);
+      // Carry the source document's target to the new document before its
+      // subsequent subresource requests arrive under the new client ID.
+      if (target && resultingId && resultingId !== sourceId) {
+        await X.setClientStickyTarget(resultingId, target);
+      }
+    }
+    return target || await X.getStickyTarget();
+  };
+  X.clearStickyTarget = async () => {
+    await X.setStickyTarget(null);
+    const db = await X.openDB();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(X.DB_STORE, "readwrite");
+        const store = tx.objectStore(X.DB_STORE);
+        const request = store.openKeyCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          if (typeof cursor.key === "string" && cursor.key.startsWith("client-target:")) cursor.delete();
+          cursor.continue();
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  };
+
+  // DexX's existing per-window preferences are scoped by Service Worker client
+  // ID. Persist the same preference record without changing its field names.
+  X.setWindowSettings = async (clientId, settings) => {
+    if (!clientId || !settings) return;
+    await X.setState("window-settings:" + clientId, {
+      language: settings.language,
+      region: settings.region,
+      englishFirst: settings.englishFirst !== false,
+      deviceProfile: settings.deviceProfile || "auto",
+      userAgent: typeof settings.userAgent === "string" ? settings.userAgent.slice(0, 512) : "",
+      updatedAt: Date.now()
+    });
+  };
+  X.getWindowSettings = async clientId => {
+    if (!clientId) return null;
+    const settings = await X.getState("window-settings:" + clientId);
+    if (!settings || Date.now() - Number(settings.updatedAt || 0) > 30 * 60 * 1000) return null;
+    return settings;
   };
 })();
