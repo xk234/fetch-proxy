@@ -18,10 +18,10 @@ self.addEventListener("fetch",event=>{
    if(internal){
     if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
     session=internal.session;target=internal.target;await X.bindSession(event,session,X.isNavigation(request)?target:null);
-    return await X.fetchTarget(request,target,session);
+    return await X.fetchTarget(request,target,session,event);
    }
    let route;try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestDetails:requestDetails(request)});}
-   if(route){target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);return Response.redirect(new URL("/",self.location.origin).href,302);}
+   if(route){target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);return Response.redirect(X.makeSessionRoute("b",session.id,target,true),302);}
    session=await X.getSessionForEvent(event);
    if(!session){if(request.mode==="navigate"&&url.pathname==="/")return fetch(request);return fetch(request);}
    target=session.target;return await X.fetchTarget(request,target,session);
