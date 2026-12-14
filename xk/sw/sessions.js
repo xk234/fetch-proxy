@@ -12,7 +12,7 @@
  X.parseSessionRoute=async url=>{
   const p=url.pathname.split("/").filter(Boolean);if(p[0]!=="__xk__"||!["r","b"].includes(p[1])||p.length<4)return null;
   const kind=p[1],id=decodeURIComponent(p[2]),session=await X.getSession(id);if(!session)return{error:new Error("Unknown or expired proxy session: "+id),sessionId:id};
-  try{const decoded=decode(p[3]);let target;if(kind==="r")target=new URL(decoded);else{const relative=p.slice(4).map(decodeURIComponent).join("/");target=new URL(relative,decoded.endsWith("/")?decoded:decoded+"/");}
+  try{const decoded=decode(p[3]);let target;if(kind==="r"){target=new URL(decoded);if(p.length>4)target=new URL(p.slice(4).map(decodeURIComponent).join("/"),target);}else{const relative=p.slice(4).map(decodeURIComponent).join("/");target=new URL(relative,decoded.endsWith("/")?decoded:decoded+"/");}
    if(!["http:","https:"].includes(target.protocol))throw new Error("Only HTTP and HTTPS target URLs are supported.");
    return{kind,session,target:target.href,sessionId:id};
   }catch(error){return{error,sessionId:id,session};}
