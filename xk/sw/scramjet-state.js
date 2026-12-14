@@ -118,9 +118,11 @@
     if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/i.test(language)) return;
     const deviceProfile = String(data.deviceProfile || "auto").slice(0, 24);
     const userAgent = typeof data.userAgent === "string" && data.userAgent.length <= 512 ? data.userAgent : "";
+    let targetOrigin = "";
+    try { const parsed = new URL(String(data.targetOrigin || "")); if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return; targetOrigin = parsed.origin; } catch (_) { return; }
     const settings = {
       language, region, englishFirst: data.englishFirst !== false,
-      deviceProfile, userAgent, updatedAt: Date.now()
+      deviceProfile, userAgent, targetOrigin, scope: "window", updatedAt: Date.now()
     };
     windows.set(event.source.id, settings);
     event.waitUntil(X.setWindowSettings(event.source.id, settings).catch(error =>
