@@ -81,12 +81,31 @@ function decodeTarget(payload) {
   return decodeURIComponent(value);
 }
 function parseTargetRoute(url) {
+  // :g is the short GitHub Pages route:
+  //   /:g/<owner>/          -> https://<owner>.github.io/
+  //   /:g/<owner>/<repo>/   -> https://<owner>.github.io/<repo>/
+  // :xc remains the encoded full-target route emitted by the selector.
+  const githubRoute = /^\\/:g\\/([^/]+)(?:\\/(.*))?\\/?$/i.exec(url.pathname);
+  if (githubRoute) {
+    try {
+      const owner = decodeURIComponent(githubRoute[1]);
+      const rest = (githubRoute[2] || "").split("/").filter(Boolean).map(decodeURIComponent).join("/");
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(owner)) {
+        return { error: "Invalid GitHub Pages owner in :g route." };
+      }
+      const target = new URL("https://" + owner + ".github.io/" + (rest ? rest + "/" : ""));
+      return { target: target.href };
+    } catch (error) {
+      return { error: "Invalid GitHub Pages :g route: " + String(error.message || error) };
+    }
+  }
+
   if (!url.pathname.startsWith("/:xc/")) return null;
-  const payload = url.pathname.slice(5).replace(/\/$/, "");
+  const payload = url.pathname.slice(5).replace(/\\/$/, "");
   if (!payload) return { error: "Missing encoded GitHub Pages target." };
   try {
     const target = new URL(decodeTarget(payload));
-    if (target.protocol !== "https:" || !/(^|\.)github\.io$/i.test(target.hostname)) {
+    if (target.protocol !== "https:" || !/(^|\\.)github\\.io$/i.test(target.hostname)) {
       return { error: "This static proxy accepts HTTPS GitHub Pages targets only (*.github.io)." };
     }
     if (target.username || target.password) return { error: "Credentials are not allowed in target URLs." };
