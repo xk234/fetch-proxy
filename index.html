@@ -244,7 +244,7 @@
       font-weight: 600;
     }
   </style>
-<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(console.error));</script>
+<!-- proxy-client.js performs root-scope registration and verifies controller takeover. -->
 </head>
 <body>
 <script src="/proxy-client.js"></script>
@@ -323,6 +323,12 @@
     var urlInput = document.getElementById("url");
     var statusLeft = document.getElementById("statusLeft");
     var form = document.getElementById("form");
+    window.addEventListener("xk-sw-status", function (event) {
+      var state = event.detail && event.detail.state;
+      if (state === "controlled") statusLeft.textContent = "Service Worker controlled";
+      else if (state === "waiting-for-control") statusLeft.textContent = "Waiting for Service Worker control…";
+      else if (state === "error") statusLeft.textContent = "Service Worker error: " + (event.detail.message || "unknown");
+    });
 
     function isUrl(t) {
       t = (t || "").trim();
@@ -515,16 +521,8 @@
 
     document.getElementById("btnClearSticky").addEventListener("click", async function () {
       try {
-        var registration = await navigator.serviceWorker.ready;
-        var worker = navigator.serviceWorker.controller || registration.active;
-        if (!worker) throw new Error("Service Worker is not active yet.");
-        var channel = new MessageChannel();
-        var pending = new Promise(function (resolve, reject) {
-          var timer = setTimeout(function () { reject(new Error("Service Worker did not respond.")); }, 5000);
-          channel.port1.onmessage = function (event) { clearTimeout(timer); resolve(event.data); };
-        });
-        worker.postMessage({ type: "XK_CLEAR_STICKY_TARGET" }, [channel.port2]);
-        var result = await pending;
+        if (!window.XKProxy) throw new Error("Proxy client did not load.");
+        var result = await window.XKProxy.clearStickyTarget();
         if (!result || !result.ok) throw new Error("Could not clear sticky target.");
         location.href = "/?xk.index";
       } catch (error) { alert(error.message || String(error)); }
