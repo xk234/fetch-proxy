@@ -69,7 +69,12 @@
         await X.setClientStickyTarget(resultingId, target);
       }
     }
-    return target || await X.getStickyTarget();
+    if (!target) target = await X.getStickyTarget();
+    // The first request in a fresh tab may inherit the global default. Pin
+    // that value to the newly-created document so later selections in another
+    // tab cannot change this tab's upstream.
+    if (target && resultingId) await X.setClientStickyTarget(resultingId, target);
+    return target;
   };
   X.clearStickyTarget = async () => {
     await X.setStickyTarget(null);
