@@ -1,4 +1,4 @@
-# XK Fetch Proxy — modular static branch
+# DexX FetchProxy — modular static branch
 
 Static deployment for \`https://s.xkfp.pages.dev/\`. No Pages Functions or Workers.
 
