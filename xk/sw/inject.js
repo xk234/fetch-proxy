@@ -10,7 +10,8 @@
    '<link rel="stylesheet" data-dexx-runtime="1" href="/eruda/n3xn-eruda.css">',
    '<link rel="stylesheet" data-dexx-runtime="1" href="/xk/runtime/dexx-settings.css">',
    '<script data-xk-runtime="1" src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>',\n   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/indexeddb.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/opfs.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/cookies.js"></script>',
@@ -19,7 +20,8 @@
    '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
    '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
    '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>',
-  ].join("\n");
+  ].join("
+");
   html=html.replace(/<base\b[^>]*>/ig,"");const injection=notes+'<base href="'+base+'">'+assets;
   const head=/<head(?:\s[^>]*)?>/i.exec(html);
   if(head){const after=head.index+head[0].length,charset=/<meta\b[^>]*charset\s*=\s*["']?[^"'\s>]+[^>]*>/i.exec(html.slice(after)),insertAt=charset?after+charset.index+charset[0].length:after;html=html.slice(0,insertAt)+injection+html.slice(insertAt);}
