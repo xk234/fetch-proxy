@@ -6,7 +6,8 @@
  const languages=[["en-US","English (United States)"],["en-GB","English (United Kingdom)"],["en-CA","English (Canada)"],["es-ES","Spanish"],["fr-FR","French"],["de-DE","German"],["pt-BR","Portuguese"],["ja-JP","Japanese"],["ko-KR","Korean"],["zh-CN","Chinese (Simplified)"],["auto","Browser default"]];
  const regions=["US","GB","CA","AU","NZ","IE","IN","MX","BR","FR","DE","ES","JP","KR","TW","CN","NL","SE","NO","SG"];
  const profiles=[["auto","Auto-detect"],["chromebook","Chromebook"],["laptop","Laptop"],["pc","PC / desktop"],["phone","Phone"],["tablet","Tablet"],["windows","Windows desktop"]];
- const target=(()=>{try{return new URL(window.__XK_PROXY__?.target||location.href).origin}catch(_){return location.origin}})();\n const siteKey=(()=>{try{return new URL(target).hostname.toLowerCase()}catch(_){return target}})();
+ const target=(()=>{try{return new URL(window.__XK_PROXY__?.target||location.href).origin}catch(_){return location.origin}})();
+ const siteKey=(()=>{try{return new URL(target).hostname.toLowerCase()}catch(_){return target}})();
  const read=async key=>{try{return JSON.parse(nativeStorage.getItem(key)||"null")}catch(_){return null}};
  const write=async(key,value)=>{nativeStorage.setItem(key,JSON.stringify(value));};
  const el=(tag,attrs={},value)=>{const n=document.createElement(tag);for(const [k,v]of Object.entries(attrs)){if(k==="class")n.className=v;else if(k==="checked")n.checked=!!v;else n.setAttribute(k,v)}if(value!==undefined)n.textContent=value;return n};
@@ -27,7 +28,7 @@
  const load=async()=>{try{global={...defaults,...(await read(GLOBAL_KEY)||{})};sites=await read(WINDOW_KEY)||{};render();emit();status.textContent="Settings loaded · "+siteKey}catch(error){status.textContent="Settings storage unavailable: "+(error.message||error)}};
  const get=()=>({language:language.value||"en-US",region:region.value||"US",englishFirst:english.checked,deviceProfile:profile.value||"auto",userAgent:ua.value.trim().slice(0,512)});
  globalTab.addEventListener("click",()=>{scope="global";render()});windowTab.addEventListener("click",()=>{scope="window";render()});
- save.addEventListener("click",async()=>{const values=get();try{if(scope==="global"){global=values;await write(GLOBAL_KEY,global)}else{sites[target]=values;await write(WINDOW_KEY,sites)}emit();status.textContent="Saved "+(scope==="global"?"global defaults":"this-window overrides")+" · applies to new document requests"}catch(error){status.textContent="Save failed: "+(error.message||error)}});
+ save.addEventListener("click",async()=>{const values=get();try{if(scope==="global"){global=values;await write(GLOBAL_KEY,global)}else{sites[siteKey]=values;await write(WINDOW_KEY,sites)}emit();status.textContent="Saved "+(scope==="global"?"global defaults":"this-window overrides")+" · applies to new document requests"}catch(error){status.textContent="Save failed: "+(error.message||error)}});
  reset.addEventListener("click",async()=>{try{if(scope==="global"){global={...defaults};await write(GLOBAL_KEY,global)}else{delete sites[siteKey];await write(WINDOW_KEY,sites)}render();emit();status.textContent="Reset "+scope+" settings"}catch(error){status.textContent="Reset failed: "+(error.message||error)}});
  const open=()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))render()};toggle.addEventListener("click",open);close.addEventListener("click",()=>panel.classList.remove("open"));document.addEventListener("keydown",event=>{if(event.key==="Escape")panel.classList.remove("open")});
  window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_WINDOW_SETTINGS_REQUEST")emit()});
