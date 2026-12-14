@@ -27,7 +27,7 @@
   if(path.startsWith("/:u/")){const pieces=path.slice(4).split("/"),owner=pieces.shift();return{target:normalizeTarget(githubUserTarget(owner,pieces.join("/"))),kind:"user-pages"};}
   if(path.startsWith("/:x/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:x/")),kind:"dexx-codec"};
   if(path.startsWith("/:xc/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:xc/")),kind:"legacy-codec"};
-  if(path.startsWith("/:"+"/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:/")),kind:"url"};
+  if(path.slice(0,3)==="/:/")return{target:normalizeDecodedTarget(decodePayload(path,"/:/")),kind:"url"};
   return null;
  };
  X.normalizeTarget=normalizeTarget;
