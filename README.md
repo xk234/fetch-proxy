@@ -24,3 +24,13 @@ This is not a browser-native origin boundary. Server-issued \`Set-Cookie\` canno
 
 ## Default page
 The browser-home UI is removed. The root is blank (204) when no target is selected; use a target route.
+
+
+## Cloudflare Pages entry routes
+- `index.html` is intentionally minimal and loads `proxy-client.js`, which registers `/sw.js` at the root scope.
+- `404.html` also loads the registration client so direct deep links can establish the root Service Worker.
+- `offline.html`, `favicon.svg`, `manifest.webmanifest`, `robots.txt`, `_headers`, and `_redirects` are static Pages assets/configuration only.
+- No Pages Functions, `_worker.js`, or server-side runtime is required.
+
+## DexX settings surface
+Proxied HTML receives the DexX FetchProxy settings toggle and a compact Global / This Window panel. It reuses the N3XN Eruda stylesheet and palette, persists the same global and per-site preference keys used by DexX window controls, and sends `N3XN_DEXX_WINDOW_SETTINGS` to the root Service Worker. The worker applies a stored language preference to `Accept-Language` only when its recorded upstream origin matches the active session. Native User-Agent and platform spoofing remain browser-restricted.
