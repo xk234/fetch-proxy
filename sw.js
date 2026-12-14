@@ -1,44 +1,198 @@
-/* XK Fetch Proxy SW edition */
-const VERSION="xk-sw-1.0.0", DB="xk-fetch-proxy", STORE="state", MAX_WISP_BYTES=5*1024*1024, WISP_TIMEOUT=12000;
-let stickyOrigin=null, seq=0;
-function db(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
-async function state(k,v,write=false){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,write?"readwrite":"readonly"),s=t.objectStore(STORE),r=write?s.put(v,k):s.get(k);r.onsuccess=()=>ok(r.result??null);r.onerror=()=>no(r.error);});}
-self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()));
-self.addEventListener("activate",e=>e.waitUntil((async()=>{stickyOrigin=await state("origin");await self.clients.claim();})()));
-function pathFor(u,mode){const x=new URL(u);return (mode==="no-rewrite"?"/:n/":"/:/")+x.host+x.pathname+x.search+x.hash;}
-function parse(u){
- const p=u.pathname;
- if(p.startsWith("/:g/")){const a=p.slice(4).split("/"),user=a.shift();if(!user||!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(user))return{error:"Invalid GitHub username."};return{target:new URL("https://"+user+".github.io/"+a.join("/")+u.search+u.hash),mode:"rewrite"};}
- for(const prefix of ["/:n/","/:/"]){if(p.startsWith(prefix)){const raw=p.slice(prefix.length);if(!raw)return{home:true};let t;try{if(/^https?:\/\//i.test(raw))t=new URL(raw);else{const i=raw.indexOf("/"),host=i<0?raw:raw.slice(0,i),path=i<0?"/":raw.slice(i);t=new URL("https://"+host+path+u.search+u.hash);}}catch{return{error:"Invalid target URL."};}if(!/^https?:$/.test(t.protocol))return{error:"Only HTTP(S) targets are supported."};return{target:t,mode:prefix==="/:n/"?"no-rewrite":"rewrite"};}}
- return null;
+/* XK Fetch Proxy — static GitHub Pages edition.
+ * No Pages Functions/Workers. Target selection is local, then sticky routing is SW-only.
+ */
+const VERSION = "xk-static-2.0.0";
+const DB = "xk-fetch-proxy";
+const STORE = "state";
+const CONTROL_PATHS = new Set(["/sw.js", "/proxy-client.js", "/manifest.webmanifest", "/favicon.ico"]);
+let stickyTarget = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
-function clean(h){const x=new Headers(h);["content-security-policy","content-security-policy-report-only","x-frame-options","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","set-cookie"].forEach(k=>x.delete(k));x.set("x-xk-proxy",VERSION);return x;}
-function rewrite(s,base,mode){if(mode==="no-rewrite")return s;const map=v=>{v=(v||"").trim();if(!v||/^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(v))return v;try{const u=new URL(v,base);return /^https?:$/.test(u.protocol)&&u.origin!==self.location.origin?pathFor(u.href):v;}catch{return v;}};return s.replace(/\b(href|src|action|poster|data|formaction)\s*=\s*(["'])(.*?)\2/gi,(m,a,q,v)=>a+"="+q+map(v)+q).replace(/url\(\s*(["']?)(.*?)\1\s*\)/gi,(m,q,v)=>"url("+q+map(v)+q+")");}
-async function wisp(req,target){
- const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const c of cs){const ch=new MessageChannel(),id=++seq;const body=["GET","HEAD"].includes(req.method)?null:await req.clone().arrayBuffer();const answer=await new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),WISP_TIMEOUT);ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data||null);};c.postMessage({type:"XK_WISP_FETCH",id,url:target.href,method:req.method,headers:[...req.headers.entries()].filter(([k])=>!["host","cookie","origin","referer"].includes(k.toLowerCase())),body},[ch.port2]);});if(answer?.ok&&answer.buffer)return new Response(answer.buffer,{status:answer.status||200,statusText:answer.statusText||"",headers:answer.headers||{}});}
- return null;
+async function getState(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE).objectStore(STORE).get(key);
+    request.onsuccess = () => resolve(request.result ?? null);
+    request.onerror = () => reject(request.error);
+  });
 }
-async function direct(req,target){
- const body=["GET","HEAD"].includes(req.method)?undefined:await req.clone().arrayBuffer(),base={method:req.method,headers:req.headers,body,cache:"no-store",mode:"cors"};
- let last;for(const opts of [{...base,redirect:"follow",credentials:"omit"},{...base,redirect:"follow",credentials:"include"},{...base,redirect:"manual",credentials:"omit"}])try{return await fetch(new Request(target.href,opts));}catch(e){last=e;}throw last||new Error("Direct fetch failed");
+async function setState(key, value) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(value, key);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
 }
-async function proxy(req,target,mode){
- const declared=Number(req.headers.get("content-length")||0);const requestBytes=declared||(["GET","HEAD"].includes(req.method)?0:(await req.clone().arrayBuffer()).byteLength);let upstream=null,route="direct";
- if(requestBytes<MAX_WISP_BYTES){upstream=await wisp(req,target);route="wisp";}
- if(!upstream){route="direct";upstream=await direct(req,target);}
- const h=clean(upstream.headers);h.set("x-xk-route",route);
- const loc=h.get("location");if(loc)try{h.set("location",pathFor(new URL(loc,target).href,mode));}catch{}
- const type=h.get("content-type")||"";
- if(mode!=="no-rewrite"&&/text\/html|application\/xhtml\+xml|text\/css/i.test(type)){const body=rewrite(await upstream.text(),target,mode);h.delete("content-length");h.set("access-control-allow-origin","*");h.set("access-control-allow-methods","*");h.set("access-control-allow-headers","*");return new Response(body,{status:upstream.status,statusText:upstream.statusText,headers:h});}
- h.set("access-control-allow-origin","*");h.set("access-control-allow-methods","*");h.set("access-control-allow-headers","*");return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:h});
+self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", event => event.waitUntil((async () => {
+  stickyTarget = await getState("target");
+  await self.clients.claim();
+})()));
+
+function decodeTarget(payload) {
+  let value = String(payload || "");
+  // DexX's native readable base64url route form: ~.b(...)
+  const b64 = /^~\.b\(([A-Za-z0-9_=-]+)\)$/i.exec(value);
+  if (b64) {
+    let encoded = b64[1].replace(/-/g, "+").replace(/_/g, "/");
+    encoded += "=".repeat((4 - encoded.length % 4) % 4);
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+  // DexX static route's _n3 nonce/dictionary shuffle format.
+  const match = /^_n3([0-9a-f]{8})_(.*)$/i.exec(value);
+  if (match) {
+    const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz~-";
+    let state = (parseInt(match[1], 16) ^ 0x9e3779b9) >>> 0;
+    if (!state) state = 0x6d2b79f5;
+    const random = () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return state >>> 0; };
+    const chars = alphabet.split("");
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = random() % (i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    const dictionary = chars.join("");
+    let output = "";
+    const input = match[2];
+    for (let i = 0; i < input.length; i++) {
+      if (input[i] === "%" && /^[0-9a-f]{2}$/i.test(input.slice(i + 1, i + 3))) {
+        output += input.slice(i, i + 3); i += 2; continue;
+      }
+      const index = dictionary.indexOf(input[i]);
+      if (index < 0) output += input[i];
+      else output += alphabet.charAt(((index - i) % alphabet.length + alphabet.length) % alphabet.length);
+    }
+    return output;
+  }
+  // Plain URL is accepted for manually constructed routes; encode it before sharing.
+  return decodeURIComponent(value);
 }
-self.addEventListener("message",e=>{const d=e.data||{};if(d.type==="XK_SET_STICKY_ORIGIN"){try{const u=new URL(d.origin);if(!/^https?:$/.test(u.protocol))throw 0;stickyOrigin=u.origin;e.waitUntil(state("origin",stickyOrigin,true));e.ports[0]?.postMessage({ok:true,origin:stickyOrigin});}catch{e.ports[0]?.postMessage({ok:false});}}else if(d.type==="XK_CLEAR_STICKY_ORIGIN"){stickyOrigin=null;e.waitUntil(state("origin",null,true));e.ports[0]?.postMessage({ok:true});}});
-self.addEventListener("fetch",e=>{
- const req=e.request,u=new URL(req.url);if(u.origin!==self.location.origin||u.pathname.startsWith("/__xk/")||["/sw.js","/proxy-client.js","/favicon.ico","/manifest.webmanifest"].includes(u.pathname)||(u.pathname==="/"&&(u.searchParams.has("xk.index")||u.searchParams.has("xk.x.n"))))return;
- const parsed=parse(u);if(parsed?.home||(!parsed&&!stickyOrigin))return;
- if(parsed?.error){e.respondWith(new Response(parsed.error,{status:400}));return;}
- let target=parsed?.target;if(!target&&stickyOrigin)try{target=new URL(u.pathname+u.search+u.hash,stickyOrigin);}catch{}
- if(!target)return;
- if(parsed?.target){stickyOrigin=target.origin;e.waitUntil(state("origin",stickyOrigin,true));}
- e.respondWith(proxy(req,target,parsed?.mode||"rewrite").catch(err=>new Response("XK Proxy failed: "+String(err?.message||err)+"\n\nNative Service Worker fetch obeys CORS. Connect a DexX Wisp adapter for upstreams that do not allow CORS.",{status:502,headers:{"content-type":"text/plain;charset=utf-8","x-xk-route":"failed"}})));
+function parseTargetRoute(url) {
+  if (!url.pathname.startsWith("/:xc/")) return null;
+  const payload = url.pathname.slice(5).replace(/\/$/, "");
+  if (!payload) return { error: "Missing encoded GitHub Pages target." };
+  try {
+    const target = new URL(decodeTarget(payload));
+    if (target.protocol !== "https:" || !/(^|\.)github\.io$/i.test(target.hostname)) {
+      return { error: "This static proxy accepts HTTPS GitHub Pages targets only (*.github.io)." };
+    }
+    if (target.username || target.password) return { error: "Credentials are not allowed in target URLs." };
+    target.hash = "";
+    if (!target.pathname.endsWith("/")) target.pathname += "/";
+    return { target: target.href };
+  } catch (error) {
+    return { error: "Invalid DexX target route: " + String(error.message || error) };
+  }
+}
+function isolationHeaders(headers, isDocument) {
+  const result = new Headers(headers);
+  result.set("Cross-Origin-Opener-Policy", "same-origin");
+  result.set("Cross-Origin-Embedder-Policy", "credentialless");
+  result.set("Origin-Agent-Cluster", "?1");
+  result.set("X-XK-Proxy", VERSION);
+  if (isDocument) result.set("Cross-Origin-Resource-Policy", "same-origin");
+  return result;
+}
+function isNavigation(request) {
+  return request.mode === "navigate" || request.destination === "document";
+}
+function responseWithIsolation(response, request) {
+  const headers = isolationHeaders(response.headers, isNavigation(request));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+async function fetchGitHubPages(request, target) {
+  const source = new URL(request.url);
+  const upstream = new URL(source.pathname + source.search, target);
+  const headers = new Headers(request.headers);
+  for (const name of ["host", "cookie", "origin", "referer", "content-length", "connection"]) headers.delete(name);
+  const init = {
+    method: request.method,
+    headers,
+    mode: "cors",
+    credentials: "omit",
+    redirect: "follow",
+    cache: request.cache === "only-if-cached" ? "default" : request.cache,
+    referrerPolicy: request.referrerPolicy
+  };
+  if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
+  if (init.body) init.duplex = "half";
+  const response = await fetch(new Request(upstream.href, init));
+  // Preserve upstream bytes and content-type exactly: no HTML/CSS/JS rewriting.
+  // GitHub Pages does not provide a configurable cookie jar; native upstream
+  // cookies cannot be made first-party by a Service Worker.
+  const headersOut = new Headers(response.headers);
+  headersOut.delete("set-cookie");
+  headersOut.delete("set-cookie2");
+  headersOut.delete("content-length");
+  headersOut.delete("content-encoding");
+  headersOut.delete("cross-origin-opener-policy");
+  headersOut.delete("cross-origin-embedder-policy");
+  headersOut.delete("cross-origin-resource-policy");
+  headersOut.delete("x-frame-options");
+  headersOut.delete("content-security-policy-report-only");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: isolationHeaders(headersOut, isNavigation(request))
+  });
+}
+self.addEventListener("message", event => {
+  const data = event.data || {};
+  if (data.type === "XK_CLEAR_STICKY_TARGET") {
+    stickyTarget = null;
+    event.waitUntil(setState("target", null));
+    event.ports[0]?.postMessage({ ok: true });
+  } else if (data.type === "XK_GET_STICKY_TARGET") {
+    event.ports[0]?.postMessage({ ok: true, target: stickyTarget });
+  }
+});
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (CONTROL_PATHS.has(url.pathname) || url.pathname.startsWith("/__xk/")) return;
+
+  const selected = parseTargetRoute(url);
+  if (selected) {
+    event.respondWith((async () => {
+      if (selected.error) return new Response(selected.error, { status: 400, headers: { "content-type": "text/plain;charset=utf-8" } });
+      // Persist the full project path as well as the hostname before redirecting.
+      stickyTarget = selected.target;
+      await setState("target", stickyTarget);
+      return Response.redirect(new URL("/", self.location.origin).href, 302);
+    })());
+    return;
+  }
+
+  if (stickyTarget) {
+    event.respondWith(fetchGitHubPages(request, stickyTarget).catch(error =>
+      new Response("GitHub Pages fetch failed: " + String(error.message || error) +
+        "\n\nThis static Service Worker uses native browser fetch and cannot bypass upstream CORS.",
+        { status: 502, headers: isolationHeaders({ "content-type": "text/plain;charset=utf-8", "x-xk-route": "failed" }, isNavigation(request)) })
+    ));
+    return;
+  }
+
+  // Also isolate the local shell response so SharedArrayBuffer can be enabled
+  // after the first controlled navigation.
+  if (isNavigation(request)) {
+    event.respondWith(fetch(request).then(response => responseWithIsolation(response, request)));
+  }
 });
