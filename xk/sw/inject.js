@@ -10,7 +10,7 @@
    '<link rel="stylesheet" data-dexx-runtime="1" href="/eruda/n3xn-eruda.css">',
    '<link rel="stylesheet" data-dexx-runtime="1" href="/xk/runtime/dexx-settings.css">',
    '<script data-xk-runtime="1" src="/xk/runtime/session.js" data-xk-target="'+attr(encodeURIComponent(target))+'" data-xk-session="'+attr(sid)+'"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
+   '<script data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>',\n   '<script data-xk-runtime="1" src="/xk/runtime/storage/local.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/indexeddb.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/opfs.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/storage/cookies.js"></script>',
