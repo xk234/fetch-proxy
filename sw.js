@@ -15,7 +15,7 @@ function parse(u){
 function clean(h){const x=new Headers(h);["content-security-policy","content-security-policy-report-only","x-frame-options","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","set-cookie"].forEach(k=>x.delete(k));x.set("x-xk-proxy",VERSION);return x;}
 function rewrite(s,base,mode){if(mode==="no-rewrite")return s;const map=v=>{v=(v||"").trim();if(!v||/^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(v))return v;try{const u=new URL(v,base);return /^https?:$/.test(u.protocol)&&u.origin!==self.location.origin?pathFor(u.href):v;}catch{return v;}};return s.replace(/\b(href|src|action|poster|data|formaction)\s*=\s*(["'])(.*?)\2/gi,(m,a,q,v)=>a+"="+q+map(v)+q).replace(/url\(\s*(["']?)(.*?)\1\s*\)/gi,(m,q,v)=>"url("+q+map(v)+q+")");}
 async function wisp(req,target){
- const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const c of cs){const ch=new MessageChannel(),id=++seq;const body=["GET","HEAD"].includes(req.method)?null:await req.clone().arrayBuffer();const answer=await new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),WISP_TIMEOUT);ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data||null);};c.postMessage({type:"XK_WISP_FETCH",id,url:target.href,method:req.method,headers:[...req.headers.entries()].filter(([k])=>!["host","cookie","origin","referer"].includes(k.toLowerCase())),body},[ch.port2]);});if(answer?.ok&&answer.buffer){if(answer.buffer.byteLength>MAX_WISP_BYTES)return null;return new Response(answer.buffer,{status:answer.status||200,statusText:answer.statusText||"",headers:answer.headers||{}});}}
+ const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const c of cs){const ch=new MessageChannel(),id=++seq;const body=["GET","HEAD"].includes(req.method)?null:await req.clone().arrayBuffer();const answer=await new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),WISP_TIMEOUT);ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data||null);};c.postMessage({type:"XK_WISP_FETCH",id,url:target.href,method:req.method,headers:[...req.headers.entries()].filter(([k])=>!["host","cookie","origin","referer"].includes(k.toLowerCase())),body},[ch.port2]);});if(answer?.ok&&answer.buffer)return new Response(answer.buffer,{status:answer.status||200,statusText:answer.statusText||"",headers:answer.headers||{}});}
  return null;
 }
 async function direct(req,target){
@@ -23,7 +23,8 @@ async function direct(req,target){
  let last;for(const opts of [{...base,redirect:"follow",credentials:"omit"},{...base,redirect:"follow",credentials:"include"},{...base,redirect:"manual",credentials:"omit"}])try{return await fetch(new Request(target.href,opts));}catch(e){last=e;}throw last||new Error("Direct fetch failed");
 }
 async function proxy(req,target,mode){
- let upstream=await wisp(req,target),route="wisp";
+ const declared=Number(req.headers.get("content-length")||0);const requestBytes=declared||(["GET","HEAD"].includes(req.method)?0:(await req.clone().arrayBuffer()).byteLength);let upstream=null,route="direct";
+ if(requestBytes<MAX_WISP_BYTES){upstream=await wisp(req,target);route="wisp";}
  if(!upstream){route="direct";upstream=await direct(req,target);}
  const h=clean(upstream.headers);h.set("x-xk-route",route);
  const loc=h.get("location");if(loc)try{h.set("location",pathFor(new URL(loc,target).href,mode));}catch{}
