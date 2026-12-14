@@ -4,8 +4,8 @@
  X.injectDocument=async(response,target,session)=>{
   if(!(response.headers.get("content-type")||"").toLowerCase().includes("text/html"))return response;
   let html=await response.text();if(/name=["']xk-proxy-runtime["']/i.test(html))return new Response(html,{status:response.status,statusText:response.statusText,headers:response.headers});
-  const sid=session?.id||"unbound",base=X.makeSessionRoute("b",sid,target,true);
-  const notes='<meta name="xk-proxy-runtime" content="DexX FetchProxy;session='+attr(sid)+';target='+attr(target)+'"><template id="xk-proxy-runtime-notes">DexX FetchProxy injected runtime. Session: '+attr(sid)+'. Target: '+attr(target)+'. Origin: '+attr(new URL(target).origin)+'. Storage buckets: localStorage, sessionStorage, IndexedDB, OPFS, CacheStorage, script cookies, BroadcastChannel. Network: fetch, XHR, sendBeacon, popup, links, forms, Worker and SharedWorker. Settings: window.__DEXX_SETTINGS__ and N3XN_DEXX_WINDOW_SETTINGS. HTML tags are injected; upstream JS/CSS source is not rewritten. Service Worker registration is fenced to prevent cross-site control. API: window.__XK_PROXY__.</template>';
+  const sid=session?.id||"sticky",base="/";
+  const notes='<meta name="xk-proxy-runtime" content="DexX FetchProxy;session='+attr(sid)+';target='+attr(target)+'"><template id="xk-proxy-runtime-notes">DexX FetchProxy injected runtime. Sticky target: '+attr(target)+'. Origin: '+attr(new URL(target).origin)+'. Storage buckets: localStorage, sessionStorage, IndexedDB, OPFS, CacheStorage, script cookies, BroadcastChannel. Network: fetch, XHR, sendBeacon, popup, links, forms, Worker and SharedWorker. Settings: window.__DEXX_SETTINGS__ and N3XN_DEXX_WINDOW_SETTINGS. HTML tags are injected; upstream JS/CSS source is not rewritten. Service Worker registration is fenced to prevent cross-site control. API: window.__XK_PROXY__.</template>';
   const assets=[
    '<link rel="stylesheet" data-dexx-runtime="1" href="/eruda/n3xn-eruda.css">',
    '<link rel="stylesheet" data-dexx-runtime="1" href="/xk/runtime/dexx-settings.css">',
