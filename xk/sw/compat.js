@@ -1,4 +1,4 @@
-/* Native transport request construction. CORS remains enforced by browser Fetch. */
+/* Upstream request construction for clean-root sticky proxying. */
 (() => {
  const X=self.XKSW;
  X.targetMetadata=target=>{const u=new URL(target);return{origin:u.origin,hostname:u.hostname,protocol:u.protocol,href:u.href,cookiePartition:u.origin};};
@@ -13,8 +13,16 @@
   const source=new URL(request.url),base=new URL(target);
   const internal=source.pathname.startsWith("/__xk__/r/")||source.pathname.startsWith("/__xk__/b/");
   let upstream;
-  if(internal||((request.mode==="navigate"||request.destination==="document")&&source.pathname==="/"&&!source.search))upstream=new URL(base.href);
-  else upstream=new URL(source.pathname+source.search,base.origin);
+  if(internal)upstream=new URL(base.href);
+  else if(source.pathname==="/"&&!source.search)upstream=new URL(base.href);
+  else{
+   // The clean proxy origin represents the target's base directory. A browser path
+   // such as /assets/app.js therefore maps to /project/assets/app.js when the
+   // sticky target is https://host/project/, without exposing an encoded route.
+   const directory=new URL(".",base.href);
+   const relative=source.pathname.replace(/^\/+/, "")+source.search;
+   upstream=new URL(relative,directory);
+  }
   const headers=new Headers();
   if(windowSettings&&typeof windowSettings.language==="string"&&windowSettings.language!=="auto"){
    const language=windowSettings.language.replace(/[^a-z0-9-]/gi,"").slice(0,32);
