@@ -21,6 +21,6 @@
   await X.setStickyTarget(null);const db=await X.openDB();
   try{await new Promise((resolve,reject)=>{const tx=db.transaction(X.DB_STORE,"readwrite"),store=tx.objectStore(X.DB_STORE),r=store.openKeyCursor();r.onsuccess=()=>{const c=r.result;if(!c)return;const key=String(c.key);if(key.startsWith("client-target:")||key.startsWith("client-session:")||key.startsWith("session:"))c.delete();c.continue();};tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);});}finally{db.close();}
  };
- X.setWindowSettings=async(clientId,s)=>{if(!clientId||!s)return;await X.setState("window-settings:"+clientId,{language:s.language,region:s.region,englishFirst:s.englishFirst!==false,deviceProfile:s.deviceProfile||"auto",userAgent:typeof s.userAgent==="string"?s.userAgent.slice(0,512):"",updatedAt:Date.now()});};
+ X.setWindowSettings=async(clientId,s)=>{if(!clientId||!s)return;await X.setState("window-settings:"+clientId,{language:s.language,region:s.region,englishFirst:s.englishFirst!==false,deviceProfile:s.deviceProfile||"auto",userAgent:typeof s.userAgent==="string"?s.userAgent.slice(0,512):"",targetOrigin:typeof s.targetOrigin==="string"?s.targetOrigin.slice(0,512):"",scope:s.scope==="global"?"global":"window",updatedAt:Date.now()});};
  X.getWindowSettings=async clientId=>{if(!clientId)return null;const s=await X.getState("window-settings:"+clientId);return !s||Date.now()-Number(s.updatedAt||0)>1800000?null:s;};
 })();
