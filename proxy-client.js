@@ -1,7 +1,7 @@
-/* XK static proxy client: root-scope SW registration, takeover checks, and route builders. */
+/* DexX FetchProxy client: root-scope SW registration, takeover checks, and route builders. */
 (() => {
   if (!("serviceWorker" in navigator)) {
-    console.warn("[XK] Service Workers are unavailable.");
+    console.warn("[DexX FetchProxy] Service Workers are unavailable.");
     return;
   }
   const expectedScript = new URL("/sw.js", location.origin).href;
@@ -9,7 +9,7 @@
   const report = (state, detail = {}) => {
     document.documentElement.dataset.xkSw = state;
     window.dispatchEvent(new CustomEvent("xk-sw-status", { detail: { state, ...detail } }));
-    console.info("[XK] Service Worker:", state, detail);
+    console.info("[DexX FetchProxy] Service Worker:", state, detail);
   };
   const waitForController = () => new Promise(resolve => {
     if (navigator.serviceWorker.controller) return resolve(navigator.serviceWorker.controller);
@@ -29,7 +29,7 @@
         throw new Error("The proxy Service Worker did not receive root scope.");
       }
       try { await registration.update(); } catch (error) {
-        console.debug("[XK] SW update check skipped:", error);
+        console.debug("[DexX FetchProxy] SW update check skipped:", error);
       }
       await navigator.serviceWorker.ready;
       let controller = await waitForController();
