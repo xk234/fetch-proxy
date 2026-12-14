@@ -1,0 +1,11 @@
+{
+  "name": "DexX FetchProxy",
+  "short_name": "DexX",
+  "description": "Static service-worker fetch proxy runtime",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05070c",
+  "theme_color": "#05070c",
+  "icons": [{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
