@@ -3,7 +3,8 @@
  const X=self.XKSW;
  X.isNavigation=request=>request.mode==="navigate"||["document","iframe"].includes(request.destination);
  X.fetchTarget=async(request,target,session,event)=>{
-  const windowSettings=await X.getActiveWindowSettings(event).catch(()=>null);
+  const storedSettings=await X.getActiveWindowSettings(event).catch(()=>null);
+  const windowSettings=storedSettings&&storedSettings.targetOrigin===new URL(target).origin?storedSettings:null;
   const upstreamRequest=X.buildUpstreamRequest(request,target,windowSettings),response=await fetch(upstreamRequest);
   const finalTarget=response.url||target;
   if(X.isNavigation(request)&&session?.id&&finalTarget){
