@@ -1,0 +1,36 @@
+/* DexX FetchProxy global and per-window settings surface. */
+(() => {
+ if(window.__DEXX_FETCHPROXY_SETTINGS__)return;
+ const DB="dexx.settings",STORE="scripts",GLOBAL_KEY="window-global-defaults-v1",WINDOW_KEY="window-site-overrides-v1";
+ const defaults={language:"en-US",region:"US",englishFirst:true,deviceProfile:"auto",userAgent:""};
+ const languages=[["en-US","English (United States)"],["en-GB","English (United Kingdom)"],["en-CA","English (Canada)"],["es-ES","Spanish"],["fr-FR","French"],["de-DE","German"],["pt-BR","Portuguese"],["ja-JP","Japanese"],["ko-KR","Korean"],["zh-CN","Chinese (Simplified)"],["auto","Browser default"]];
+ const regions=["US","GB","CA","AU","NZ","IE","IN","MX","BR","FR","DE","ES","JP","KR","TW","CN","NL","SE","NO","SG"];
+ const profiles=[["auto","Auto-detect"],["chromebook","Chromebook"],["laptop","Laptop"],["pc","PC / desktop"],["phone","Phone"],["tablet","Tablet"],["windows","Windows desktop"]];
+ const target=(()=>{try{return new URL(window.__XK_PROXY__?.target||location.href).origin}catch(_){return location.origin}})();
+ const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ const read=async key=>{const db=await openDB();try{return await new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error)})}finally{db.close()}};
+ const write=async(key,value)=>{const db=await openDB();try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error)})}finally{db.close()}};
+ const el=(tag,attrs={},value)=>{const n=document.createElement(tag);for(const [k,v]of Object.entries(attrs)){if(k==="class")n.className=v;else if(k==="checked")n.checked=!!v;else n.setAttribute(k,v)}if(value!==undefined)n.textContent=value;return n};
+ const panel=el("section",{id:"dexx-fetchproxy-settings","aria-label":"DexX FetchProxy settings"}),toggle=el("button",{id:"dexx-fetchproxy-settings-toggle","aria-label":"Open DexX FetchProxy settings",title:"DexX FetchProxy settings"},"D");
+ const head=el("header",{class:"dxp-head"}),brand=el("div"),close=el("button",{class:"dxp-close","aria-label":"Close settings"},"×");brand.append(el("div",{class:"dxp-brand"},"DEXX FETCHPROXY"),el("div",{class:"dxp-sub"},"WINDOW / GLOBAL CONFIGURATION"));head.append(brand,close);
+ const tabs=el("div",{class:"dxp-tabs"}),globalTab=el("button",{type:"button"},"Global defaults"),windowTab=el("button",{type:"button"},"This window");tabs.append(globalTab,windowTab);
+ const body=el("div",{class:"dxp-body"}),status=el("div",{class:"dxp-status","role":"status"},"Loading settings…");
+ const section=label=>{const s=el("section",{class:"dxp-section"});s.append(el("h3",{},label));body.append(s);return s};
+ const addSelect=(host,key,label,options)=>{const wrap=el("label",{},label),select=el("select",{"data-key":key});for(const [v,t]of options)select.append(el("option",{value:v},t));wrap.append(select);host.append(wrap);return select};
+ const page=section("Language & region"),language=addSelect(page,"language","Preferred language",languages),region=addSelect(page,"region","Region",regions.map(v=>[v,v]));
+ const englishWrap=el("label",{class:"dxp-check"}),english=el("input",{type:"checkbox","data-key":"englishFirst"});englishWrap.append(english,el("span",{},"Prefer English where supported"));page.append(englishWrap);
+ const device=section("Device compatibility"),profile=addSelect(device,"deviceProfile","Device profile",profiles),uaWrap=el("label",{},"User-Agent override (optional)"),ua=el("input",{type:"text","data-key":"userAgent",placeholder:"Leave blank to use browser default"});uaWrap.append(ua);device.append(uaWrap);
+ const actions=el("div",{class:"dxp-actions"}),save=el("button",{type:"button",class:"dxp-primary"},"Save settings"),reset=el("button",{type:"button"},"Reset scope");actions.append(save,reset);body.append(actions,el("p",{class:"dxp-note"},"Global defaults apply to newly opened proxied pages. This-window values override them for this target origin. Browser restrictions may prevent changing the native User-Agent or network identity."));
+ panel.append(head,tabs,body,status);document.documentElement.append(toggle,panel);
+ let scope="global",global={...defaults},sites={};
+ const render=()=>{const values=scope==="global"?global:{...global,...(sites[target]||{})};language.value=values.language||"en-US";region.value=values.region||"US";english.checked=values.englishFirst!==false;profile.value=values.deviceProfile||"auto";ua.value=values.userAgent||"";globalTab.setAttribute("aria-pressed",String(scope==="global"));windowTab.setAttribute("aria-pressed",String(scope==="window"));};
+ const emit=()=>{const values={...global,...(sites[target]||{})};const message={type:"N3XN_DEXX_WINDOW_SETTINGS",...values,targetOrigin:target,scope:"window"};try{navigator.serviceWorker?.controller?.postMessage(message)}catch(_){}window.dispatchEvent(new CustomEvent("N3XN_DEXX_WINDOW_SETTINGS",{detail:message}));window.__DEXX_SETTINGS__={scope,global:{...global},window:{...(sites[target]||{})},effective:values,target};};
+ const load=async()=>{try{global={...defaults,...(await read(GLOBAL_KEY)||{})};sites=await read(WINDOW_KEY)||{};render();emit();status.textContent="Settings loaded · "+target}catch(error){status.textContent="Settings storage unavailable: "+(error.message||error)}};
+ const get=()=>({language:language.value||"en-US",region:region.value||"US",englishFirst:english.checked,deviceProfile:profile.value||"auto",userAgent:ua.value.trim().slice(0,512)});
+ globalTab.addEventListener("click",()=>{scope="global";render()});windowTab.addEventListener("click",()=>{scope="window";render()});
+ save.addEventListener("click",async()=>{const values=get();try{if(scope==="global"){global=values;await write(GLOBAL_KEY,global)}else{sites[target]=values;await write(WINDOW_KEY,sites)}emit();status.textContent="Saved "+(scope==="global"?"global defaults":"this-window overrides")+" · applies to new document requests"}catch(error){status.textContent="Save failed: "+(error.message||error)}});
+ reset.addEventListener("click",async()=>{try{if(scope==="global"){global={...defaults};await write(GLOBAL_KEY,global)}else{delete sites[target];await write(WINDOW_KEY,sites)}render();emit();status.textContent="Reset "+scope+" settings"}catch(error){status.textContent="Reset failed: "+(error.message||error)}});
+ const open=()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))render()};toggle.addEventListener("click",open);close.addEventListener("click",()=>panel.classList.remove("open"));document.addEventListener("keydown",event=>{if(event.key==="Escape")panel.classList.remove("open")});
+ window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_WINDOW_SETTINGS_REQUEST")emit()});
+ window.__DEXX_FETCHPROXY_SETTINGS__={open,close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null};load();
+})();
