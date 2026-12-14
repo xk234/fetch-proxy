@@ -15,7 +15,6 @@
    '<script data-xk-runtime="1" src="/xk/runtime/storage/channels.js"></script>',
    '<script data-xk-runtime="1" src="/xk/runtime/network.js"></script>',
    '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
-   '<script data-xk-runtime="1" src="/js/runtime-devtools.js"></script>',
    '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
    '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>'
   ].join("\n");
@@ -26,5 +25,4 @@
   const headers=new Headers(response.headers);for(const h of ["content-length","content-encoding","content-security-policy","content-security-policy-report-only","x-frame-options"])headers.delete(h);
   headers.set("content-type","text/html; charset=utf-8");headers.set("x-xk-runtime-injected","1");headers.set("x-xk-session-id",sid);headers.set("x-xk-target-origin",new URL(target).origin);
   return new Response(html,{status:response.status,statusText:response.statusText,headers});
- };
-})();
+ };})();
