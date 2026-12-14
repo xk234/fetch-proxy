@@ -34,7 +34,7 @@ async function proxy(req,target,mode){
 }
 self.addEventListener("message",e=>{const d=e.data||{};if(d.type==="XK_SET_STICKY_ORIGIN"){try{const u=new URL(d.origin);if(!/^https?:$/.test(u.protocol))throw 0;stickyOrigin=u.origin;e.waitUntil(state("origin",stickyOrigin,true));e.ports[0]?.postMessage({ok:true,origin:stickyOrigin});}catch{e.ports[0]?.postMessage({ok:false});}}else if(d.type==="XK_CLEAR_STICKY_ORIGIN"){stickyOrigin=null;e.waitUntil(state("origin",null,true));e.ports[0]?.postMessage({ok:true});}});
 self.addEventListener("fetch",e=>{
- const req=e.request,u=new URL(req.url);if(u.origin!==self.location.origin||u.pathname.startsWith("/__xk/")||["/sw.js","/proxy-client.js","/favicon.ico","/manifest.webmanifest"].includes(u.pathname))return;
+ const req=e.request,u=new URL(req.url);if(u.origin!==self.location.origin||u.pathname.startsWith("/__xk/")||["/sw.js","/proxy-client.js","/favicon.ico","/manifest.webmanifest"].includes(u.pathname)||(u.pathname==="/"&&(u.searchParams.has("xk.index")||u.searchParams.has("xk.x.n"))))return;
  const parsed=parse(u);if(parsed?.home||(!parsed&&!stickyOrigin))return;
  if(parsed?.error){e.respondWith(new Response(parsed.error,{status:400}));return;}
  let target=parsed?.target;if(!target&&stickyOrigin)try{target=new URL(u.pathname+u.search+u.hash,stickyOrigin);}catch{}
