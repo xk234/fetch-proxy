@@ -519,11 +519,12 @@
         var worker = navigator.serviceWorker.controller || registration.active;
         if (!worker) throw new Error("Service Worker is not active yet.");
         var channel = new MessageChannel();
-        var result = await new Promise(function (resolve, reject) {
+        var pending = new Promise(function (resolve, reject) {
           var timer = setTimeout(function () { reject(new Error("Service Worker did not respond.")); }, 5000);
           channel.port1.onmessage = function (event) { clearTimeout(timer); resolve(event.data); };
         });
         worker.postMessage({ type: "XK_CLEAR_STICKY_TARGET" }, [channel.port2]);
+        var result = await pending;
         if (!result || !result.ok) throw new Error("Could not clear sticky target.");
         location.href = "/?xk.index";
       } catch (error) { alert(error.message || String(error)); }
