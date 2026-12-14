@@ -3,13 +3,14 @@
 Static deployment for \`https://s.xkfp.pages.dev/\`. No Pages Functions or Workers.
 
 ## Routing and sessions
-DexX-compatible routes remain supported. Each selected target receives a random session ID. Session records bind target URL and upstream origin to Service Worker client IDs. Explicit fetch, popup, and link routes carry the session ID and exact upstream URL. Client bindings remain independent across tabs.
+DexX-compatible target routes remain supported. Each selected target receives a random session ID. Session records bind target URL and upstream origin to Service Worker client IDs. Explicit fetch, popup, and link routes carry the session ID and exact upstream URL. Popups receive independent session IDs, so opening another target does not retarget the parent tab.
 
 ## Runtime layout
 - \`xk/sw/\`: route parsing, session persistence, request construction, HTML injection, error responses, lifecycle.
 - \`xk/runtime/session.js\`: \`window.__XK_PROXY__\` metadata and route helpers.
 - \`xk/runtime/storage/\`: origin-keyed local/session storage, IndexedDB, OPFS, script cookie jar, CacheStorage, BroadcastChannel.
 - \`xk/runtime/network.js\`: fetch/XHR/sendBeacon, links, forms, popups, Worker and SharedWorker routing.
+- \`xk/runtime/worker.js\`: worker-side IndexedDB, OPFS, CacheStorage, BroadcastChannel, and fetch partitioning.
 - \`xk/errors/\`: animated HTML failure console with trace, copy, and retry controls.
 - \`js/\` and \`eruda/\`: N3XN Eruda runtime files copied from \`xk234/n3xn-vfs\` branch \`beta\`.
 
