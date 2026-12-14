@@ -24,7 +24,7 @@ self.addEventListener("fetch",event=>{
    if(route){target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);return Response.redirect(X.makeSessionRoute("b",session.id,target,true),302);}
    session=await X.getSessionForEvent(event);
    if(!session){if(request.mode==="navigate"&&url.pathname==="/")return fetch(request);return fetch(request);}
-   target=session.target;return await X.fetchTarget(request,target,session);
+   target=session.target;return await X.fetchTarget(request,target,session,event);
   }catch(error){
    console.error("[DexX FetchProxy] request failed",error);
    return X.errorResponse(error,{title:"UPSTREAM REQUEST FAILURE",phase:"fetch",status:502,target:target||session?.target,request:request.url,sessionId:session?.id||internal?.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
