@@ -6,6 +6,13 @@ const requestDetails=request=>{
  const headers={};try{request.headers.forEach((value,key)=>{headers[key]=/authorization|cookie|token|api[-_]?key|secret|password/i.test(key)?"[redacted]":String(value).slice(0,500);});}catch(_){}
  return{headers,referrer:request.referrer,referrerPolicy:request.referrerPolicy,cache:request.cache,credentials:request.credentials,redirect:request.redirect,integrity:request.integrity,keepalive:request.keepalive,bodyPresent:request.body!==null,bodyUsed:request.bodyUsed};
 };
+const legacyCleanPath=internal=>{
+ const base=new URL(internal.session.target),current=new URL(internal.target),directory=new URL(".",base.href);
+ let relative;
+ if(current.origin===base.origin&&current.pathname.startsWith(directory.pathname))relative=current.pathname.slice(directory.pathname.length);
+ else relative=current.pathname.replace(/^\/+/, "");
+ return (relative?"/"+relative:"/")+current.search;
+};
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{await X.ensureScramjetDB();await X.claimClients();console.info("[DexX FetchProxy] active",X.VERSION,"scope:",self.registration.scope,"default target:",(await X.getStickyTarget())||"(none)");})()));
 self.addEventListener("message",event=>X.handleMessage(event));
@@ -15,27 +22,21 @@ self.addEventListener("fetch",event=>{
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
   try{
-   // Keep legacy internal routes readable for already-open tabs, but never create them.
+   // Legacy routes are accepted only as migration input. Immediately collapse
+   // them into the clean sticky-origin URL space instead of serving them.
    internal=await X.parseSessionRoute(url);
    if(internal){
     if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
-    session=internal.session;target=internal.target;await X.bindSession(event,session,X.isNavigation(request)?target:null);
-    return await X.fetchTarget(request,target,session,event);
+    await X.bindSession(event,internal.session);
+    return Response.redirect(legacyCleanPath(internal),302);
    }
    let route;try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestDetails:requestDetails(request)});}
    if(route){
-    target=route.target;
-    session=await X.createSession(target);
-    await X.setStickyTargetForEvent(event,target);
-    await X.bindSession(event,session);
-    // The target lives in sticky state. The browser stays on the clean proxy origin.
+    target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);
     return Response.redirect("/",302);
    }
    session=await X.getSessionForEvent(event);
-   if(!session){
-    // The clean root is also the static entry point when no target has been selected.
-    return fetch(request);
-   }
+   if(!session)return fetch(request);
    target=session.target;
    return await X.fetchTarget(request,target,session,event);
   }catch(error){
