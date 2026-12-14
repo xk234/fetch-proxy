@@ -337,6 +337,7 @@
     function buildProxyPath(raw) {
       raw = (raw || "").trim();
       if (!raw) return null;
+      if (/^\/?\:g\//i.test(raw)) return raw.charAt(0) === "/" ? raw : "/" + raw;
       var q = [];
       var proto = document.getElementById("proto").value;
       var allowjs = document.getElementById("allowjs").value;
