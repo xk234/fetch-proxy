@@ -26,18 +26,17 @@
     return "https://" + owner.toLowerCase() + ".github.io/" + cleanPath;
   };
   const normalizeDecodedTarget = decodedValue => {
-    let decoded = String(decodedValue || "").trim().replace(/\\^/g, ".");
+    let decoded = String(decodedValue || "").trim().replaceAll("^", ".");
     if (!decoded) throw new Error("Decoded target is empty.");
-    // Any decoded hostname that is a valid GitHub account name and contains
-    // no dot is interpreted as that account's User Pages host.
-    let candidate = decoded;
-    if (/^https?:\\/\\//i.test(candidate)) {
-      const parsed = new URL(candidate);
+    // A valid dotless GitHub account hostname becomes username.github.io.
+    const lower = decoded.toLowerCase();
+    if (lower.startsWith("https://") || lower.startsWith("http://")) {
+      const parsed = new URL(decoded);
       if (!parsed.hostname.includes(".") && USER.test(parsed.hostname)) {
         return normalizeTarget("https://" + parsed.hostname + ".github.io" + parsed.pathname + parsed.search);
       }
     } else {
-      candidate = candidate.replace(/^\\/\\//, "");
+      const candidate = decoded.startsWith("//") ? decoded.slice(2) : decoded;
       const host = candidate.split("/")[0];
       if (host && !host.includes(".") && USER.test(host)) {
         return normalizeTarget(githubUserTarget(host, candidate.split("/").slice(1).join("/")));
