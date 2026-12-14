@@ -1,10 +1,10 @@
 /* XK static proxy — modular Service Worker entry point.
- * All behavior lives under /xk/sw/*.js and is loaded as classic scripts.
- * No Pages Functions, Workers, or server-side proxy.
+ * Static-only deployment. Document rewriting is intentionally not enabled.
  */
 importScripts(
   "/xk/sw/config.js",
   "/xk/sw/storage.js",
+  "/xk/sw/scramjet-state.js",
   "/xk/sw/codec.js",
   "/xk/sw/routes.js",
   "/xk/sw/compat.js",
@@ -13,7 +13,6 @@ importScripts(
 );
 
 const X = self.XKSW;
-let stickyTarget = null;
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -21,10 +20,11 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    stickyTarget = await X.getStickyTarget();
+    await X.ensureScramjetDB();
     await X.claimClients();
     console.info("[XK SW] active", X.VERSION, "scope:", self.registration.scope,
-      "sticky:", stickyTarget || "(none)");
+      "default sticky:", (await X.getStickyTarget()) || "(none)",
+      "Scramjet DB:", X.SCRAMJET_DB_NAME);
   })());
 });
 
@@ -55,33 +55,37 @@ self.addEventListener("fetch", event => {
 
   if (route) {
     event.respondWith((async () => {
-      stickyTarget = route.target;
-      await X.setStickyTarget(stickyTarget);
-      console.info("[XK SW] sticky target selected", { kind: route.kind, target: stickyTarget });
-      // A clean root is the sticky handle. The target never remains in the
-      // visible address bar after selection.
+      await X.setStickyTargetForEvent(event, route.target);
+      console.info("[XK SW] sticky target selected", {
+        kind: route.kind, target: route.target,
+        clientId: event.clientId || null, resultingClientId: event.resultingClientId || null
+      });
+      // Redirect to a clean root while keeping the selected target attached
+      // to this browsing context, not every other open tab.
       return Response.redirect(new URL("/", self.location.origin).href, 302);
     })());
     return;
   }
 
-  if (stickyTarget) {
-    event.respondWith(X.fetchTarget(request, stickyTarget).catch(error => {
-      console.error("[XK SW] upstream fetch failed", error);
+  event.respondWith((async () => {
+    const stickyTarget = await X.resolveStickyTarget(event);
+    if (!stickyTarget) return X.isNavigation(request) ? X.shellResponse(request) : fetch(request);
+    try {
+      return await X.fetchTarget(request, stickyTarget);
+    } catch (error) {
+      console.error("[XK SW] upstream fetch failed", {
+        error, target: stickyTarget, clientId: event.clientId || null,
+        resultingClientId: event.resultingClientId || null
+      });
       return new Response(
         "Static proxy fetch failed: " + (error?.message || String(error)) +
-        "\n\nThis mode uses native Service Worker fetch. It cannot bypass upstream CORS; use the Scramjet/Bare transport runtime for full cross-origin compatibility.",
+        "\n\nThis mode uses native Service Worker fetch. It cannot bypass upstream CORS; Scramjet document rewriting and transport are intentionally not enabled yet.",
         { status: 502, headers: {
           "Content-Type": "text/plain;charset=utf-8",
           "Cache-Control": "no-store",
           "X-XK-Proxy-Error": "native-fetch"
         }}
       );
-    }));
-    return;
-  }
-
-  // Isolate the local shell on first install too. The page reloads once after
-  // registration so subsequent navigations are controlled by this worker.
-  if (X.isNavigation(request)) event.respondWith(X.shellResponse(request));
+    }
+  })());
 });
