@@ -20,8 +20,7 @@
    '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
    '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
    '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>',
-  ].join("
-");
+  ].join("\n");
   html=html.replace(/<base\b[^>]*>/ig,"");const injection=notes+'<base href="'+base+'">'+assets;
   const head=/<head(?:\s[^>]*)?>/i.exec(html);
   if(head){const after=head.index+head[0].length,charset=/<meta\b[^>]*charset\s*=\s*["']?[^"'\s>]+[^>]*>/i.exec(html.slice(after)),insertAt=charset?after+charset.index+charset[0].length:after;html=html.slice(0,insertAt)+injection+html.slice(insertAt);}
