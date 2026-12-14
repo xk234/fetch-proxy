@@ -1,7 +1,7 @@
 /* DexX FetchProxy — static Pages Service Worker. No Pages Functions required. */
 importScripts("/xk/sw/config.js","/xk/sw/storage.js","/xk/sw/scramjet-state.js","/xk/sw/codec.js","/xk/sw/routes.js","/xk/sw/compat.js","/xk/sw/sessions.js","/xk/sw/inject.js","/xk/sw/errors.js","/xk/sw/fetch.js","/xk/sw/lifecycle.js");
 const X=self.XKSW;
-const isLocalAsset=path=>path==="/"||X.CONTROL_PATHS.has(path)||path==="/index.html"||path==="/404.html"||path==="/offline.html"||path==="/favicon.svg"||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
+const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path==="/index.html"||path==="/404.html"||path==="/offline.html"||path==="/favicon.svg"||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
 const requestDetails=request=>{
  const headers={};try{request.headers.forEach((value,key)=>{headers[key]=/authorization|cookie|token|api[-_]?key|secret|password/i.test(key)?"[redacted]":String(value).slice(0,500);});}catch(_){}
  return{headers,referrer:request.referrer,referrerPolicy:request.referrerPolicy,cache:request.cache,credentials:request.credentials,redirect:request.redirect,integrity:request.integrity,keepalive:request.keepalive,bodyPresent:request.body!==null,bodyUsed:request.bodyUsed};
@@ -10,10 +10,12 @@ self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{await X.ensureScramjetDB();await X.claimClients();console.info("[DexX FetchProxy] active",X.VERSION,"scope:",self.registration.scope,"default target:",(await X.getStickyTarget())||"(none)");})()));
 self.addEventListener("message",event=>X.handleMessage(event));
 self.addEventListener("fetch",event=>{
- const request=event.request,url=new URL(request.url);if(url.origin!==self.location.origin||isLocalAsset(url.pathname))return;
+ const request=event.request,url=new URL(request.url);
+ if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
   try{
+   // Keep legacy internal routes readable for already-open tabs, but never create them.
    internal=await X.parseSessionRoute(url);
    if(internal){
     if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
@@ -21,10 +23,21 @@ self.addEventListener("fetch",event=>{
     return await X.fetchTarget(request,target,session,event);
    }
    let route;try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestDetails:requestDetails(request)});}
-   if(route){target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);return Response.redirect(X.makeSessionRoute("b",session.id,target,true),302);}
+   if(route){
+    target=route.target;
+    session=await X.createSession(target);
+    await X.setStickyTargetForEvent(event,target);
+    await X.bindSession(event,session);
+    // The target lives in sticky state. The browser stays on the clean proxy origin.
+    return Response.redirect("/",302);
+   }
    session=await X.getSessionForEvent(event);
-   if(!session){if(request.mode==="navigate"&&url.pathname==="/")return fetch(request);return fetch(request);}
-   target=session.target;return await X.fetchTarget(request,target,session,event);
+   if(!session){
+    // The clean root is also the static entry point when no target has been selected.
+    return fetch(request);
+   }
+   target=session.target;
+   return await X.fetchTarget(request,target,session,event);
   }catch(error){
    console.error("[DexX FetchProxy] request failed",error);
    return X.errorResponse(error,{title:"UPSTREAM REQUEST FAILURE",phase:"fetch",status:502,target:target||session?.target,request:request.url,sessionId:session?.id||internal?.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
