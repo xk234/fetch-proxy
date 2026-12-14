@@ -29,7 +29,7 @@ The root `sw.js` is a small classic-script entry point. It loads:
 
 - `xk/sw/config.js` — versions, paths, and constants
 - `xk/sw/storage.js` — global default target and per-client sticky targets
-- `xk/sw/scramjet-state.js` — DexX's existing `dexx.01` stores and per-window settings
+- `xk/sw/scramjet-state.js` — DexX's existing `dexx.01` cookie/runtime stores, `dexx.settings` per-site policy store, and per-window settings
 - `xk/sw/codec.js` — DexX-compatible route decoding
 - `xk/sw/routes.js` — route parsing and target normalization
 - `xk/sw/compat.js` — request construction and target-origin metadata
@@ -51,11 +51,12 @@ used by the existing Scramjet integration:
 - `referrerPolicies`
 - `publicSuffixList`
 
-The existing `N3XN_DEXX_WINDOW_SETTINGS` message contract is also accepted
-and persisted per Service Worker client (language, region, device profile,
-and user-agent preference). Cookie records remain owned by the Scramjet
-runtime; this port does not invent a second cookie format or mutate the
-upstream Scramjet records.
+The existing `dexx.settings` database and `scripts` store are also retained,
+including the existing `policies` and `main` keys. The
+`N3XN_DEXX_WINDOW_SETTINGS` message contract is accepted and persisted per
+Service Worker client (language, region, device profile, and user-agent
+preference). Cookie records remain owned by the Scramjet runtime; this port
+does not invent a second cookie format or mutate the upstream Scramjet records.
 
 **Document rewriting and Scramjet request dispatch are intentionally not
 enabled yet.** Therefore this commit provides the real persistence schema and
