@@ -28,7 +28,7 @@
   if(path.startsWith("/:x/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:x/")),kind:"dexx-codec"};
   if(path.startsWith("/:xc/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:xc/")),kind:"legacy-codec"};
   if(path.startsWith("/: /"))return{target:normalizeDecodedTarget(decodePayload(path,"/: /")),kind:"url"};
-  if(path.startsWith("/: /".replace(" ","")))return{target:normalizeDecodedTarget(decodePayload(path,"/:/")),kind:"url"};
+  if(path.startsWith("/:"+"/"))return{target:normalizeDecodedTarget(decodePayload(path,"/:/")),kind:"url"};
   return null;
  };
  X.normalizeTarget=normalizeTarget;
