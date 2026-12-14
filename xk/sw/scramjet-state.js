@@ -1,6 +1,6 @@
-/* Scramjet/DexX persistence schema and per-document preferences.
- * This is the upstream DexX IndexedDB layout (dexx.01, version 1), not a
- * replacement cookie jar. The Scramjet runtime owns the records in these stores.
+/* Scramjet/DexX persistence schemas and per-document preferences.
+ * Database/store names and settings keys are ported from xk234/dexx.
+ * The Scramjet runtime owns cookie and redirect/referrer records in dexx.01.
  */
 (() => {
   const X = self.XKSW;
@@ -21,9 +21,20 @@
     request.onerror = () => reject(request.error || new Error("Could not open DexX Scramjet database"));
   });
   X.ensureScramjetDB = async () => {
-    const db = await X.openScramjetDB();
+    let db = await X.openScramjetDB();
+    let missing = X.SCRAMJET_STORES.filter(name => !db.objectStoreNames.contains(name));
+    if (missing.length) {
+      db.close();
+      await new Promise((resolve, reject) => {
+        const deletion = indexedDB.deleteDatabase(X.SCRAMJET_DB_NAME);
+        deletion.onsuccess = resolve;
+        deletion.onerror = () => reject(deletion.error || new Error("Could not repair DexX database"));
+        deletion.onblocked = () => reject(new Error("DexX database repair is blocked by another open tab"));
+      });
+      db = await X.openScramjetDB();
+      missing = X.SCRAMJET_STORES.filter(name => !db.objectStoreNames.contains(name));
+    }
     try {
-      const missing = X.SCRAMJET_STORES.filter(name => !db.objectStoreNames.contains(name));
       if (missing.length) throw new Error("DexX database is missing stores: " + missing.join(", "));
       return { name: db.name, version: db.version, stores: X.SCRAMJET_STORES.slice() };
     } finally { db.close(); }
@@ -43,12 +54,64 @@
     } finally { db.close(); }
   };
 
-  // Port the existing DexX N3XN_DEXX_WINDOW_SETTINGS message contract. It is
-  // metadata for the active document only; no document rewriting is enabled.
+  // Existing DexX per-site policy and userscript records live in the separate
+  // dexx.settings database, scripts store, under "policies" and "main".
+  X.DEXX_SETTINGS_DB_NAME = "dexx.settings";
+  X.DEXX_SETTINGS_DB_VERSION = 1;
+  X.DEXX_SETTINGS_STORE = "scripts";
+  X.openDexxSettingsDB = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open(X.DEXX_SETTINGS_DB_NAME, X.DEXX_SETTINGS_DB_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(X.DEXX_SETTINGS_STORE)) {
+        request.result.createObjectStore(X.DEXX_SETTINGS_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open DexX settings database"));
+  });
+  X.readDexxSettingsValue = async key => {
+    const db = await X.openDexxSettingsDB();
+    try {
+      if (!db.objectStoreNames.contains(X.DEXX_SETTINGS_STORE)) return null;
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction(X.DEXX_SETTINGS_STORE, "readonly")
+          .objectStore(X.DEXX_SETTINGS_STORE).get(key);
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally { db.close(); }
+  };
+  X.writeDexxSettingsValue = async (key, value) => {
+    const db = await X.openDexxSettingsDB();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(X.DEXX_SETTINGS_STORE, "readwrite");
+        tx.objectStore(X.DEXX_SETTINGS_STORE).put(value, key);
+        tx.oncomplete = resolve;
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  };
+  let policyCache = null;
+  let policyCacheAt = 0;
+  X.readDexxPolicies = async (force = false) => {
+    if (!force && policyCache && Date.now() - policyCacheAt < 1500) return policyCache;
+    policyCache = await X.readDexxSettingsValue("policies") || {};
+    policyCacheAt = Date.now();
+    return policyCache;
+  };
+  X.invalidateDexxPolicies = () => { policyCacheAt = 0; };
+
+  // Port the existing N3XN_DEXX_WINDOW_SETTINGS message contract. These are
+  // per-document preferences, not a substitute for document origin rewriting.
   const windows = new Map();
   X.windowSettings = windows;
   self.addEventListener("message", event => {
     const data = event.data || {};
+    if (data.type === "N3XN_DEXX_POLICY_UPDATED") {
+      X.invalidateDexxPolicies();
+      return;
+    }
     if (data.type !== "N3XN_DEXX_WINDOW_SETTINGS" || !event.source?.id) return;
     const language = String(data.language || "en-US").slice(0, 32);
     const region = String(data.region || "US").slice(0, 8);
@@ -60,7 +123,7 @@
       deviceProfile, userAgent, updatedAt: Date.now()
     };
     windows.set(event.source.id, settings);
-    event.waitUntil?.(X.setWindowSettings(event.source.id, settings).catch(error =>
+    event.waitUntil(X.setWindowSettings(event.source.id, settings).catch(error =>
       console.warn("[XK SW] Could not persist per-window settings:", error)
     ));
     if (windows.size > 250) {
