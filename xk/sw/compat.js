@@ -15,7 +15,11 @@
   let upstream;
   if(internal||((request.mode==="navigate"||request.destination==="document")&&source.pathname==="/"&&!source.search))upstream=new URL(base.href);
   else upstream=new URL(source.pathname+source.search,base.origin);
-  const headers=new Headers();\n  if(windowSettings&&typeof windowSettings.language==="string"&&windowSettings.language!=="auto"){\n   const language=windowSettings.language.replace(/[^a-z0-9-]/gi,"").slice(0,32);\n   if(language){const fallback=windowSettings.englishFirst===false?"":",en;q=0.8";headers.set("accept-language",language+fallback);}\n  }
+  const headers=new Headers();
+  if(windowSettings&&typeof windowSettings.language==="string"&&windowSettings.language!=="auto"){
+   const language=windowSettings.language.replace(/[^a-z0-9-]/gi,"").slice(0,32);
+   if(language){const fallback=windowSettings.englishFirst===false?"":",en;q=0.8";headers.set("accept-language",language+fallback);}
+  }
   const init={method:request.method,headers,mode:"cors",credentials:"omit",redirect:"follow",cache:request.cache==="only-if-cached"?"default":request.cache};
   if(request.method!=="GET"&&request.method!=="HEAD"){
    const type=request.headers.get("content-type")||"";
