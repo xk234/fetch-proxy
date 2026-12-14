@@ -1,0 +1,25 @@
+/* Root-scope registration diagnostics and message protocol. */
+(() => {
+  const X = self.XKSW;
+  X.claimClients = async () => {
+    await self.clients.claim();
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clients) {
+      try { client.postMessage({ type: "XK_SW_ACTIVE", version: X.VERSION, scope: self.registration.scope }); } catch (_) {}
+    }
+  };
+  X.handleMessage = event => {
+    const data = event.data || {};
+    if (data.type === "XK_CLEAR_STICKY_TARGET") {
+      event.waitUntil(X.clearStickyTarget().then(() => {
+        event.ports[0]?.postMessage({ ok: true, version: X.VERSION });
+      }));
+    } else if (data.type === "XK_GET_STICKY_TARGET") {
+      event.waitUntil(X.getStickyTarget().then(target => {
+        event.ports[0]?.postMessage({ ok: true, target, version: X.VERSION });
+      }));
+    } else if (data.type === "XK_SW_PING") {
+      event.ports[0]?.postMessage({ ok: true, version: X.VERSION, scope: self.registration.scope });
+    }
+  };
+})();
