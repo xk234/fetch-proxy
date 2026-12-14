@@ -244,8 +244,10 @@
       font-weight: 600;
     }
   </style>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(console.error));</script>
 </head>
 <body>
+<script src="/proxy-client.js"></script>
   <div class="chrome">
     <div class="tabs" id="tabs">
       <button class="new-tab" id="btnNew" title="New tab">+</button>
