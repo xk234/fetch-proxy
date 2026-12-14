@@ -1,91 +1,54 @@
-/* XK static proxy — modular Service Worker entry point.
- * Static-only deployment. Document rewriting is intentionally not enabled.
- */
+/* XK static proxy — modular Service Worker. HTML injection is enabled; upstream JS/CSS source is not rewritten. */
 importScripts(
-  "/xk/sw/config.js",
-  "/xk/sw/storage.js",
-  "/xk/sw/scramjet-state.js",
-  "/xk/sw/codec.js",
-  "/xk/sw/routes.js",
-  "/xk/sw/compat.js",
-  "/xk/sw/fetch.js",
-  "/xk/sw/lifecycle.js"
+ "/xk/sw/config.js",
+ "/xk/sw/storage.js",
+ "/xk/sw/scramjet-state.js",
+ "/xk/sw/codec.js",
+ "/xk/sw/routes.js",
+ "/xk/sw/compat.js",
+ "/xk/sw/sessions.js",
+ "/xk/sw/inject.js",
+ "/xk/sw/errors.js",
+ "/xk/sw/fetch.js",
+ "/xk/sw/lifecycle.js"
 );
-
-const X = self.XKSW;
-
-self.addEventListener("install", event => {
-  event.waitUntil(self.skipWaiting());
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    await X.ensureScramjetDB();
-    await X.claimClients();
-    console.info("[XK SW] active", X.VERSION, "scope:", self.registration.scope,
-      "default sticky:", (await X.getStickyTarget()) || "(none)",
-      "Scramjet DB:", X.SCRAMJET_DB_NAME);
-  })());
-});
-
-self.addEventListener("message", event => X.handleMessage(event));
-
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Never proxy the SW, modules, client helper, or internal UI/reset routes.
-  if (X.CONTROL_PATHS.has(url.pathname) || url.pathname.startsWith("/xk/sw/") ||
-      url.pathname.startsWith("/__xk/")) return;
-  if (url.pathname === "/" && (url.searchParams.has("xk.index") ||
-      url.searchParams.has("xk.x.n"))) {
-    event.respondWith(X.shellResponse(request));
-    return;
+const X=self.XKSW;
+const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path==="/index.html"||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/__xk__/")||path.startsWith("/__xk_errors__/");
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ await X.ensureScramjetDB();await X.claimClients();
+ console.info("[XK SW] active",X.VERSION,"scope:",self.registration.scope,"default target:",(await X.getStickyTarget())||"(none)");
+})()));
+self.addEventListener("message",event=>X.handleMessage(event));
+self.addEventListener("fetch",event=>{
+ const request=event.request,url=new URL(request.url);
+ if(url.origin!==self.location.origin)return;
+ if(isLocalAsset(url.pathname))return;
+ event.respondWith((async()=>{
+  let internal=null,session=null,target=null;
+  try{
+   internal=await X.parseSessionRoute(url);
+   if(internal){
+    if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination});
+    session=internal.session;target=internal.target;await X.bindSession(event,session);
+    return await X.fetchTarget(request,target,session);
+   }
+   let route;
+   try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method});}
+   if(route){
+    target=route.target;session=await X.createSession(target);await X.setStickyTargetForEvent(event,target);await X.bindSession(event,session);
+    return Response.redirect(new URL("/",self.location.origin).href,302);
+   }
+   session=await X.getSessionForEvent(event);
+   if(!session){
+    if(request.mode==="navigate"&&url.pathname==="/")return new Response(null,{status:204,headers:{"cache-control":"no-store","x-xk-empty-root":"1"}});
+    return fetch(request);
+   }
+   target=session.target;
+   return await X.fetchTarget(request,target,session);
+  }catch(error){
+   console.error("[XK SW] request failed",error);
+   return X.errorResponse(error,{title:"UPSTREAM REQUEST FAILURE",phase:"fetch",status:502,target:target||session?.target,request:request.url,sessionId:session?.id||internal?.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination});
   }
-
-  let route;
-  try { route = X.parseTargetRoute(url); }
-  catch (error) {
-    event.respondWith(new Response("Invalid proxy route: " + (error?.message || error), {
-      status: 400, headers: { "Content-Type": "text/plain;charset=utf-8", "Cache-Control": "no-store" }
-    }));
-    return;
-  }
-
-  if (route) {
-    event.respondWith((async () => {
-      await X.setStickyTargetForEvent(event, route.target);
-      console.info("[XK SW] sticky target selected", {
-        kind: route.kind, target: route.target,
-        clientId: event.clientId || null, resultingClientId: event.resultingClientId || null
-      });
-      // Redirect to a clean root while keeping the selected target attached
-      // to this browsing context, not every other open tab.
-      return Response.redirect(new URL("/", self.location.origin).href, 302);
-    })());
-    return;
-  }
-
-  event.respondWith((async () => {
-    const stickyTarget = await X.resolveStickyTarget(event);
-    if (!stickyTarget) return X.isNavigation(request) ? X.shellResponse(request) : fetch(request);
-    try {
-      return await X.fetchTarget(request, stickyTarget);
-    } catch (error) {
-      console.error("[XK SW] upstream fetch failed", {
-        error, target: stickyTarget, clientId: event.clientId || null,
-        resultingClientId: event.resultingClientId || null
-      });
-      return new Response(
-        "Static proxy fetch failed: " + (error?.message || String(error)) +
-        "\n\nThis mode uses native Service Worker fetch. It cannot bypass upstream CORS; Scramjet document rewriting and transport are intentionally not enabled yet.",
-        { status: 502, headers: {
-          "Content-Type": "text/plain;charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-XK-Proxy-Error": "native-fetch"
-        }}
-      );
-    }
-  })());
+ })());
 });
