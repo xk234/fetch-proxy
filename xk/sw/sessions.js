@@ -10,17 +10,16 @@
  X.bindSession=async(event,r,targetOverride)=>{
   if(!r)return;
   if(targetOverride){const u=new URL(targetOverride);r={...r,target:u.href,origin:u.origin,updatedAt:Date.now()};await X.setState("session:"+r.id,r);}
-  for(const id of [event?.resultingClientId,event?.clientId].filter(Boolean)){await X.setClientStickyTarget(id,r.target);await X.setState("client-session:"+id,{id:r.id,target:r.target,updatedAt:Date.now()});}
+  const id=event?.resultingClientId||event?.clientId;
+  if(id){await X.setClientStickyTarget(id,r.target);await X.setState("client-session:"+id,{id:r.id,target:r.target,updatedAt:Date.now()});}
  };
  X.getSessionForEvent=async event=>{for(const id of [event?.resultingClientId,event?.clientId].filter(Boolean)){const binding=await X.getState("client-session:"+id);if(binding?.id){const r=await X.getSession(binding.id);if(r)return r;}}const target=await X.resolveStickyTarget(event);if(!target)return null;const r=await X.createSession(target);await X.bindSession(event,r);return r;};
  X.parseSessionRoute=async url=>{
   const p=url.pathname.split("/").filter(Boolean);if(p[0]!=="__xk__"||!["r","b"].includes(p[1])||p.length<4)return null;
   const kind=p[1],id=decodeURIComponent(p[2]);
   try{
-   const decoded=decode(p[3]);let session=await X.getSession(id);
-   if(!session)session=await X.createSession(decoded);
-   let target;
-   if(kind==="r"){target=new URL(decoded);if(p.length>4)target=new URL(p.slice(4).map(decodeURIComponent).join("/"),target);}
+   const decoded=decode(p[3]);let session=await X.getSession(id);if(!session)session=await X.createSession(decoded);
+   let target;if(kind==="r"){target=new URL(decoded);if(p.length>4)target=new URL(p.slice(4).map(decodeURIComponent).join("/"),target);}
    else{const relative=p.slice(4).map(decodeURIComponent).join("/");target=new URL(relative,decoded);}
    if(url.search)target.search=url.search;
    if(!["http:","https:"].includes(target.protocol))throw new Error("Only HTTP and HTTPS target URLs are supported.");
