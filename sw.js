@@ -85,7 +85,7 @@ function parseTargetRoute(url) {
   //   /:g/<owner>/          -> https://<owner>.github.io/
   //   /:g/<owner>/<repo>/   -> https://<owner>.github.io/<repo>/
   // :xc remains the encoded full-target route emitted by the selector.
-  const githubRoute = /^\\/:g\\/([^/]+)(?:\\/(.*))?\\/?$/i.exec(url.pathname);
+  const githubRoute = /^\/:g\/([^/]+)(?:\/(.*))?\/?$/i.exec(url.pathname);
   if (githubRoute) {
     try {
       const owner = decodeURIComponent(githubRoute[1]);
