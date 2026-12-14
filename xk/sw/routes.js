@@ -16,6 +16,7 @@
     }
     if (target.username || target.password) throw new Error("Credentials are not allowed in target URLs.");
     target.hash = "";
+    if (!target.pathname.endsWith("/")) target.pathname += "/";
     return target.href;
   };
   const githubUserTarget = (owner, path = "") => {
