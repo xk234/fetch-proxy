@@ -1,27 +1,35 @@
-# XK Fetch Proxy — Service Worker edition (branch s)
+# XK Fetch Proxy — Static GitHub Pages edition
 
-This branch is the static-hosting / Service Worker variant. The original Cloudflare Pages Function implementation remains unchanged on \`main\`. The Pages Function entrypoint has been removed from this branch.
+Branch: `s` ("static"). Intended deployment: Cloudflare Pages static assets at [https://s.xkfp.pages.dev/](https://s.xkfp.pages.dev/). It uses **no Cloudflare Pages Functions, Workers, server endpoints, or KV**. All proxy routing happens in the browser's Service Worker.
 
-## Routes
+## GitHub Pages target selection
 
-- \`/:/example.com/path\` — normal rewritten route.
-- \`/:n/example.com/path\` — no-rewrite route.
-- \`/:g/octocat/project/\` — GitHub Pages shortcut for \`https://octocat.github.io/project/\`.
-- After selecting a target, ordinary same-origin paths are resolved against the sticky target origin.
+Enter one of these in the address bar:
 
-## Request routing
+- `https://username.github.io/`
+- `https://username.github.io/repository/`
+- `username/repository`
 
-- Requests with a body smaller than 5 MiB are offered to the Wisp bridge first.
-- Requests at or above 5 MiB go directly to the Service Worker's native fetch strategy rotation.
-- If no Wisp adapter answers, the SW falls back to native fetch.
-- Native browser fetch still obeys CORS. A Service Worker cannot bypass upstream CORS; \`no-cors\` creates opaque responses that cannot be read or rewritten. The large direct-fetch lane therefore only works against origins that permit browser CORS.
+The UI creates a DexX-compatible `~.b(...)` encoded route under `/:xc/`. The Service Worker decodes and validates an HTTPS `*.github.io` target, persists its full base URL (including a project site's repository path) in IndexedDB, then redirects to the clean proxy root. The hostname is not left in the visible proxy URL. Later requests resolve relative paths against that sticky target.
 
-## Wisp bridge status
+The sticky target is shared by tabs in this origin. Use **Clear sticky host** to clear it.
 
-\`proxy-client.js\` implements the SW-to-window MessageChannel contract. A page must provide \`window.__XK_WISP_FETCH__({url, method, headers, body})\` and return \`{status, statusText, headers, buffer}\`, where \`buffer\` is an ArrayBuffer.
+## Fetch and game compatibility
 
-**The DexX Wisp transport adapter is not bundled/connected yet.** DexX's current transport depends on its Scramjet controller, Bare-Mux SharedWorker, WASM assets, and its own root-scope Service Worker. Those pieces must be integrated into this SW rather than merely importing \`offline-proxy.js\`; two independent root-scope Service Workers cannot control the same page at once.
+- Native Service Worker `fetch()` with CORS; no Wisp, no server relay, and no HTML/CSS/JS rewriting.
+- Streams response bodies through without text conversion, preserving binary assets, WASM, audio/video, and range requests.
+- Keeps request methods, query strings, most request headers, and request bodies.
+- Adds `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` so controlled pages can become cross-origin isolated and use `SharedArrayBuffer` where the browser and game permit it.
+- The first visit installs the Service Worker. Reload once if `navigator.serviceWorker.controller` is not available yet.
 
-## Deploy
+## Browser security limits
 
-Serve over HTTPS (GitHub Pages or another static HTTPS host). The root \`sw.js\` registers at scope \`/\`. This branch does not use Cloudflare Pages Functions, Workers, or KV namespaces.
+This is a **GitHub Pages fetch proxy**, not a general CORS bypass. The upstream must allow the browser's CORS fetch. `no-cors` responses are opaque and cannot be exposed as normal page content. GitHub Pages is the intended upstream class.
+
+The Service Worker cannot change the browser's real security origin to the upstream origin. It also cannot turn upstream cookies into native first-party cookies or read forbidden `Set-Cookie` headers. Scramjet's virtual browser/cookie compatibility layer is a separate future runtime integration; it is not silently claimed as implemented here.
+
+COEP isolation can block third-party game assets that are loaded directly from unrelated origins and do not opt into CORS/CORP. Assets requested through the sticky GitHub Pages path are fetched through this proxy. Some games may still need their external dependencies hosted alongside the project or otherwise made COEP-compatible.
+
+## Deployment
+
+Deploy branch `s` as static assets with the project root as the Pages build output. The root `sw.js` is registered with scope `/`. No build command or server-side runtime is required.
