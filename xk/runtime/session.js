@@ -8,14 +8,12 @@
  const routeURL=(value,base=target.href,sid=sessionId)=>{
   const raw=value instanceof Request?value.url:String(value);if(/^\/__xk__\//.test(raw))return raw;
   const absolute=new URL(raw,base);
-  if(absolute.origin===location.origin&&!/^\/(?:xk|js|eruda|eruda-plugins)\//.test(absolute.pathname)){
-   const upstreamOrigin=new URL(base).origin;absolute=new URL(absolute.pathname+absolute.search,upstreamOrigin);
-  }
+  if(absolute.origin===location.origin&&!/^\/(?:xk|js|eruda|eruda-plugins|monaco)\//.test(absolute.pathname))absolute=new URL(absolute.pathname+absolute.search,new URL(base).origin);
   if(!/^https?:$/.test(absolute.protocol))return raw;
+  if(/(^|\.)((jsdelivr\.net)|(unpkg\.com)|(cdnjs\.cloudflare\.com))$/i.test(absolute.hostname))return absolute.href;
   return "/__xk__/r/"+encodeURIComponent(sid)+"/"+enc(absolute.href);
  };
  const api={version:"xk-runtime-1.0.0",sessionId,target:target.href,origin,hostname:target.hostname,routeURL,baseURL:"/__xk__/b/"+encodeURIComponent(sessionId)+"/"+enc(target.href)+"/",newSessionId:randomId,getTarget(){return target.href;},getSession(){return{id:sessionId,target:target.href,origin};},open(value,name,features){return window.open(routeURL(value,target.href,randomId()),name,features);},note(type,detail){window.dispatchEvent(new CustomEvent("xk-proxy-event",{detail:{type,detail,sessionId,target:target.href}}));}};
- Object.defineProperty(window,"__XK_PROXY__",{value:api,configurable:false,writable:false});
- window.__XK_TARGET_ORIGIN__=origin;window.__XK_SESSION_ID__=sessionId;
+ Object.defineProperty(window,"__XK_PROXY__",{value:api,configurable:false,writable:false});window.__XK_TARGET_ORIGIN__=origin;window.__XK_SESSION_ID__=sessionId;
  document.documentElement?.setAttribute("data-xk-session",sessionId);document.documentElement?.setAttribute("data-xk-target-origin",origin);
 })();
