@@ -169,6 +169,10 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (CONTROL_PATHS.has(url.pathname) || url.pathname.startsWith("/__xk/")) return;
+  if (url.pathname === "/" && (url.searchParams.has("xk.index") || url.searchParams.has("xk.x.n"))) {
+    event.respondWith(fetch(request).then(response => responseWithIsolation(response, request)));
+    return;
+  }
 
   const selected = parseTargetRoute(url);
   if (selected) {
