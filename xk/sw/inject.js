@@ -19,7 +19,6 @@
    '<script data-xk-runtime="1" src="/js/penguin-eruda.js" data-n3xn-asset-base="/"></script>',
    '<script data-xk-runtime="1" src="/js/runtime-agent.js" data-runtime-id="'+attr(sid)+'"></script>',
    '<script data-xk-runtime="1" src="/js/eruda-controls.js"></script>',
-   '<script data-xk-runtime="1" src="/xk/runtime/dexx-settings.js"></script>'
   ].join("\n");
   html=html.replace(/<base\b[^>]*>/ig,"");const injection=notes+'<base href="'+base+'">'+assets;
   const head=/<head(?:\s[^>]*)?>/i.exec(html);
