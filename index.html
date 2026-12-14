@@ -259,7 +259,7 @@
         <button id="btnReload" title="Reload">↻</button>
       </div>
       <form class="omnibox" id="form">
-        <input id="url" type="text" placeholder="Search DuckDuckGo or enter URL…" autocomplete="off" spellcheck="false" />
+        <input id="url" type="text" placeholder="GitHub Pages URL or username/repository…" autocomplete="off" spellcheck="false" />
         <button type="submit">Go</button>
       </form>
     </div>
@@ -285,13 +285,10 @@
   <div class="viewport" id="viewport">
     <div class="empty" id="empty">
       <h1>XK Proxy</h1>
-      <div>Search or open a site. Sticky origin + cloak built in.</div>
+      <div>Enter a GitHub Pages URL or username/repository. Target selection is sticky; the address bar returns to the clean proxy root.</div>
       <div class="chips">
-        <a class="chip" data-go="duckduckgo.com">DuckDuckGo</a>
-        <a class="chip" data-go="example.com">example.com</a>
-        <a class="chip" data-go="y8.com?xk.proxy.http=0">y8 (HTTP)</a>
-        <a class="chip" data-go="wikipedia.org">Wikipedia</a>
-        <a class="chip" data-go="www.tiktok.com/">TikTok</a>
+        <a class="chip" data-go="https://xk234.github.io/">xk234.github.io</a>
+        <a class="chip" data-go="https://xk234.github.io/n3xn-vfs/">Example project site</a>
       </div>
     </div>
   </div>
@@ -337,24 +334,24 @@
     function buildProxyPath(raw) {
       raw = (raw || "").trim();
       if (!raw) return null;
-      if (/^\/?\:g\//i.test(raw)) return raw.charAt(0) === "/" ? raw : "/" + raw;
-      var q = [];
-      var proto = document.getElementById("proto").value;
-      var allowjs = document.getElementById("allowjs").value;
-      if (proto !== "") q.push("xk.proxy.http=" + proto);
-      if (allowjs !== "") q.push("xk.allowjs=" + allowjs);
-
+      // Accept a GitHub Pages URL, a bare *.github.io host/path,
+      // or username/repository shorthand.
       var target;
-      if (isUrl(raw)) {
-        target = raw.replace(/^https?:\/\//i, "");
-      } else {
-        target = "duckduckgo.com/?q=" + encodeURIComponent(raw);
-      }
-      var path = "/:/" + target;
-      if (q.length) {
-        path += (path.indexOf("?") >= 0 ? "&" : "?") + q.join("&");
-      }
-      return path;
+      try {
+        if (/^[a-z0-9-]+\/[a-z0-9._-]+(?:\/.*)?$/i.test(raw)) {
+          var parts = raw.split("/");
+          target = new URL("https://" + parts.shift() + ".github.io/" + parts.join("/"));
+        } else {
+          target = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+        }
+      } catch (_) { return null; }
+      if (target.protocol !== "https:" || !/(^|\.)github\.io$/i.test(target.hostname)) return null;
+      if (!target.pathname.endsWith("/")) target.pathname += "/";
+      target.hash = "";
+      var bytes = new TextEncoder().encode(target.href), binary = "";
+      for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      var payload = "~.b(" + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "") + ")";
+      return "/:xc/" + payload + "/";
     }
 
     function renderTabs() {
