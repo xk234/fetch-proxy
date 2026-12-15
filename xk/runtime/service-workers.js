@@ -20,8 +20,8 @@
  const syncController=()=>{const next=matching()?.active||null;if(next!==controller){controller=next;container.dispatchEvent(new Event("controllerchange"))}};
  class WorkerFacade extends EventTarget{
   constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
-   const q=new URLSearchParams({target:record.target,script:record.script,scope:record.scope,session:record.session||hash(record.target)});
-   this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{name:"DexX-SW-"+hash(record.scope)});
+   const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script),scope:record.scope,session:record.session||hash(record.target),type:record.type||"classic"});
+   this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
    this.worker.addEventListener("message",e=>this.receive(e.data||{}));
    this.worker.addEventListener("error",e=>this.fail(new Error(e.message||"Service Worker worker failed")));
@@ -31,6 +31,7 @@
    if(d.type==="open-window"){try{window.open(window.__XK_PROXY__?.routeURL(d.url)||d.url,"_blank","noopener")}catch(_){}}
    if(d.type==="unregister"){unregister(this.record.scope)}
    if(d.type==="update"){update(this.record.scope).catch(console.warn)}
+   if(d.type==="client-message")container.dispatchEvent(new MessageEvent("message",{data:d.data,source:this}));
    if(d.type==="worker-error")console.warn("[DexX SW] Worker script error:",d.error);
   }
   call(data){return new Promise((resolve,reject)=>{const id=++this.seq;this.pending.set(id,{resolve,reject});this.worker.postMessage({...data,id})})}
@@ -53,9 +54,8 @@
  const register=async(scriptURL,options={})=>{
   const script=asTarget(scriptURL,target.href);if(new URL(script).origin!==target.origin)throw new DOMException("Cross-origin Service Worker script rejected.","SecurityError");
   const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
-  if(options.type==="module")throw new DOMException("Module Service Workers are not supported by the current virtual runtime; classic workers are supported.","NotSupportedError");
-  if(options.type&&options.type!=="classic")throw new TypeError("Invalid Service Worker type.");
-  const rec={script,scope,target:target.href,session:hash(target.href),type:"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
+  if(options.type&&options.type!=="classic"&&options.type!=="module")throw new TypeError("Invalid Service Worker type.");
+  const rec={script,scope,target:target.href,session:hash(target.href),type:options.type==="module"?"module":"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
   const old=regs.get(scope);if(old&&old.record.script===script)return old;if(old)await unregister(scope);
   const reg=await boot(rec);save();return reg
  };
