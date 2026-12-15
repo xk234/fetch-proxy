@@ -7,10 +7,11 @@
  let target;try{target=new URL(meta.content)}catch(_){return}
  const container=navigator.serviceWorker;
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
- const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,regs=new Map(),workers=new Map();
+ const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
  const asTarget=(value,baseURL=target.href)=>{const u=new URL(value,baseURL);if(u.origin===location.origin){const p=u.pathname.startsWith(base)?u.pathname:base+u.pathname.replace(/^\/+/,"");return new URL(p+u.search+u.hash,target.origin).href}return u.href};
- const proxyPath=value=>{const u=new URL(value);if(u.origin!==target.origin)throw new DOMException("Service Worker scripts must be same-origin with the proxied site.","SecurityError");const p=u.pathname.startsWith(base)?u.pathname.slice(base.length):u.pathname.replace(/^\/+/,"");return "/"+p+u.search};
+ const encodeRoute=value=>{const bytes=new TextEncoder().encode(String(value));let binary="";for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
+ const proxyPath=(value,session)=>{const u=new URL(value);if(u.origin!==target.origin)throw new DOMException("Service Worker scripts must be same-origin with the proxied site.","SecurityError");const parts=u.pathname.split("/").filter(Boolean).map(encodeURIComponent).join("/"),tail=(parts?"/"+parts:"")+(u.pathname.endsWith("/")?"/":"");return "/__xk__/r/"+encodeURIComponent(session)+"/"+encodeRoute(u.origin)+"/"+Array(12).fill("__xk_route_anchor_4d2__").join("/") + tail+u.search};
  const matches=(scope,url)=>{const a=new URL(scope),b=new URL(url);return a.origin===b.origin&&b.pathname.startsWith(a.pathname)};
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify([...regs.values()].map(r=>r.record)))}catch(e){console.warn("[DexX SW] Could not persist registrations",e)}};
@@ -20,7 +21,7 @@
  const syncController=()=>{const next=matching()?.active||null;if(next!==controller){controller=next;container.dispatchEvent(new Event("controllerchange"))}};
  class WorkerFacade extends EventTarget{
   constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
-   const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script),scope:record.scope,session:record.session||hash(record.target),type:record.type||"classic"});
+   const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script,record.session||proxySession),scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
    this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
    this.worker.addEventListener("message",e=>this.receive(e.data||{}));
@@ -55,7 +56,7 @@
   const script=asTarget(scriptURL,target.href);if(new URL(script).origin!==target.origin)throw new DOMException("Cross-origin Service Worker script rejected.","SecurityError");
   const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
   if(options.type&&options.type!=="classic"&&options.type!=="module")throw new TypeError("Invalid Service Worker type.");
-  const rec={script,scope,target:target.href,session:hash(target.href),type:options.type==="module"?"module":"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
+  const rec={script,scope,target:target.href,session:proxySession,type:options.type==="module"?"module":"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
   const old=regs.get(scope);if(old&&old.record.script===script)return old;if(old)await unregister(scope);
   const reg=await boot(rec);save();return reg
  };
