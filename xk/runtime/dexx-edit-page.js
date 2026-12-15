@@ -224,7 +224,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     root.addEventListener("click", async (event) => {
       const button = event.target.closest("button");
       if (!button) return;
-      if (button.dataset.mode) { setMode(button.dataset.mode); return; }
+      if (button.dataset.mode) { setMode(button.dataset.mode); if (button.dataset.mode === "code") this.ensureMonaco?.(); return; }
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
