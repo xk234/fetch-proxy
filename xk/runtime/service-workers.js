@@ -13,6 +13,7 @@
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
  const cachePrefix="__xk_"+hash(target.origin)+"__";
  if(window.caches&&!window.__DEXX_SW_CACHE_PARTITIONED__){
+  try{
   const storage=window.caches,open=storage.open.bind(storage),del=storage.delete.bind(storage),has=storage.has.bind(storage),match=storage.match.bind(storage),keys=storage.keys.bind(storage);
   const cacheRequest=input=>{
    if(input==null)return input;const raw=input instanceof Request?input.url:String(input);let u;
@@ -36,6 +37,7 @@
   storage.match=(req,opts={})=>match(cacheRequest(req),{...opts,cacheName:opts.cacheName?cachePrefix+opts.cacheName:undefined});
   storage.keys=async()=>(await keys()).filter(n=>n.startsWith(cachePrefix)).map(n=>n.slice(cachePrefix.length));
   window.__DEXX_SW_CACHE_PARTITIONED__=true;
+  }catch(e){console.warn("[DexX SW] CacheStorage partitioning unavailable",e)}
  }
  const storagePrefix="__xk_"+hash(target.origin)+"__";
  if(window.indexedDB&&!window.__XK_STORAGE_IDB__){
@@ -51,13 +53,13 @@
   const manager=navigator.storage,original=manager.getDirectory.bind(manager);
   try{manager.getDirectory=async()=>{const root=await original(),sites=await root.getDirectoryHandle("__xk_sites__",{create:true});return sites.getDirectoryHandle(hash(target.origin),{create:true})};window.__XK_STORAGE_OPFS__=true}catch(e){console.warn("[DexX SW] OPFS partitioning unavailable",e)}
  }
- if(window.BroadcastChannel&&!window.__DEXX_SW_BROADCAST_CHANNELS__){
+ if(window.BroadcastChannel&&!window.__DEXX_SW_BROADCAST_CHANNELS__){try{
   const Native=window.BroadcastChannel;window.BroadcastChannel=new Proxy(Native,{construct(C,args){return new C("xk:"+hash(target.origin)+":"+String(args[0]||""))}});
   window.__DEXX_SW_BROADCAST_CHANNELS__=true;
- }
- if(navigator.locks?.request&&!window.__DEXX_SW_LOCKS__){
+ }catch(e){console.warn("[DexX SW] BroadcastChannel partitioning unavailable",e)}}
+ if(navigator.locks?.request&&!window.__DEXX_SW_LOCKS__){try{
   const locks=navigator.locks,request=locks.request.bind(locks);locks.request=(name,...args)=>request("xk:"+hash(target.origin)+":"+String(name),...args);window.__DEXX_SW_LOCKS__=true;
- }
+ }catch(e){console.warn("[DexX SW] Web Locks partitioning unavailable",e)}}
 
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
