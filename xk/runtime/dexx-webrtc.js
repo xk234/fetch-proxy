@@ -40,10 +40,10 @@ export function installDexXWebRTC({win=window,doc=document,targetOrigin=win.loca
   };
  }
  let wrappedRTC=native.RTC?wrapPeer(native.RTC):null,wrappedWebkit=native.webkit?wrapPeer(native.webkit):null;
- function apply(value){mode=["ask","allow","block"].includes(value)?value:"ask";remembered=null;peerDecisions=new WeakMap();
+ function apply(value){const next=["ask","allow","block"].includes(value)?value:"ask";if(resolvePrompt)resolvePrompt(next==="allow");mode=next;remembered=null;peerDecisions=new WeakMap();
   try{if(wrappedRTC)Object.defineProperty(win,"RTCPeerConnection",{configurable:true,writable:true,value:mode==="block"?function(){throw error()}:wrappedRTC});else if(mode==="block")Object.defineProperty(win,"RTCPeerConnection",{configurable:true,writable:true,value:function(){throw error()}})}catch(_){}
   try{if(wrappedWebkit)Object.defineProperty(win,"webkitRTCPeerConnection",{configurable:true,writable:true,value:mode==="block"?function(){throw error()}:wrappedWebkit})}catch(_){}
  }
  apply("ask");
- return{apply,request:authorize,destroy(){destroyed=true;try{dialog.close()}catch(_){}host.remove();try{if(native.RTC)win.RTCPeerConnection=native.RTC;if(native.webkit)win.webkitRTCPeerConnection=native.webkit;if(native.gum)win.navigator.mediaDevices.getUserMedia=native.gum;if(native.display)win.navigator.mediaDevices.getDisplayMedia=native.display;if(native.legacy)win.navigator.getUserMedia=native.legacy}catch(_){}}};
+ return{apply,request:authorize,destroy(){destroyed=true;if(resolvePrompt)resolvePrompt(false);try{dialog.close()}catch(_){}host.remove();try{if(native.RTC)win.RTCPeerConnection=native.RTC;if(native.webkit)win.webkitRTCPeerConnection=native.webkit;if(native.gum)win.navigator.mediaDevices.getUserMedia=native.gum;if(native.display)win.navigator.mediaDevices.getDisplayMedia=native.display;if(native.legacy)win.navigator.getUserMedia=native.legacy}catch(_){}}};
 }
