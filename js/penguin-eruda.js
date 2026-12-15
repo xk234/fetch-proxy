@@ -901,7 +901,11 @@ function installPenguinEruda(doc, openPanel = false) {
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
             if (!host) throw new Error("Eruda did not provide a DexX tool container.");
             host.style.cssText = "height:100%;width:100%;overflow:auto;box-sizing:border-box;padding:12px;";
-            settings.mountInto(host);
+            const mounted = settings.mountInto(host);
+            if (!mounted) {
+              host.textContent = "DexX settings could not mount. Check the proxied page console for [DexX Eruda] diagnostics.";
+              throw new Error("DexX settings mountInto() returned false.");
+            }
           },
           show() {},
           hide() {},
