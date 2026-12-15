@@ -176,8 +176,17 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const previewStyleProperties=["display","box-sizing","margin-top","margin-right","margin-bottom","margin-left","padding-top","padding-right","padding-bottom","padding-left","color","background-color","background-image","background-size","background-position","background-repeat","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-decoration","text-transform","border-top-width","border-top-style","border-top-color","border-right-width","border-right-style","border-right-color","border-bottom-width","border-bottom-style","border-bottom-color","border-left-width","border-left-style","border-left-color","border-radius","box-shadow","opacity","overflow","vertical-align","object-fit","flex","flex-direction","flex-wrap","justify-content","align-items","gap","grid-template-columns","grid-template-rows"];
     const cleanPreviewMetadata=container=>{
       container.querySelectorAll("[data-ep-preview-style]").forEach(node=>{
-        const generated=node.getAttribute("data-ep-preview-style")||"",original=node.getAttribute("data-ep-preview-original")||"";
-        if(node.style.cssText===generated){if(original)node.setAttribute("style",original);else node.removeAttribute("style")}
+        const generated=doc.createElement("span").style,original=doc.createElement("span").style;
+        generated.cssText=node.getAttribute("data-ep-preview-style")||"";
+        original.cssText=node.getAttribute("data-ep-preview-original")||"";
+        const current=node.style,names=new Set();
+        for(let i=0;i<generated.length;i++)names.add(generated[i]);
+        for(let i=0;i<current.length;i++)names.add(current[i]);
+        for(const name of names){
+          const before=generated.getPropertyValue(name),after=current.getPropertyValue(name);
+          if(before!==after){if(after)original.setProperty(name,after,current.getPropertyPriority(name));else original.removeProperty(name)}
+        }
+        if(original.cssText)node.setAttribute("style",original.cssText);else node.removeAttribute("style");
         node.removeAttribute("data-ep-preview-style");node.removeAttribute("data-ep-preview-original");
       });
     };
