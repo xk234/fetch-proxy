@@ -1,6 +1,8 @@
 /* DexX / Eruda Edit Page tool.
  * Direct page editing with isolated UI, lazy Monaco enhancement, and safe teardown.
  */
+import { createVisualEditor } from "./dexx-edit-visual.js?v=4.9.30";
+
 export function installEditPageTool(win = window, doc = win.document, loadMonaco = null) {
   if (!win?.eruda || !doc || win.__n3xnEditPageInstalled) return false;
   const eruda = win.eruda;
@@ -36,7 +38,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         .n3xn-edit-page .ep-code{position:absolute;inset:0;width:100%;height:100%;min-height:260px;border:0;border-radius:0;resize:none;padding:12px;background:var(--n3xn-eruda-bg,#05070c);color:var(--n3xn-eruda-text,#f2f4f8);font:12px/1.5 ui-monospace,monospace;tab-size:2}
         .n3xn-edit-page .ep-code.penguin-source-monaco{position:relative;inset:auto;display:block;flex:1 1 auto;min-width:0;min-height:260px;height:100%;width:100%;padding:0;overflow:hidden;cursor:text;pointer-events:auto}
         .n3xn-edit-page .ep-visual{position:absolute;inset:0;width:100%;height:100%;overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
-        .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid var(--n3xn-eruda-accent,#ff334f);outline-offset:-2px}
+        .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid var(--n3xn-eruda-accent,#39ff14);outline-offset:-2px}.n3xn-edit-page .ep-visual{background:var(--n3xn-eruda-bg,#020704);color:var(--n3xn-eruda-text,#c8ffd5)}.n3xn-edit-page .ep-visual img{max-width:100%;height:auto}
         .n3xn-edit-page .ep-hidden{display:none!important}
         .n3xn-edit-page .ep-storage{display:flex;flex:1 1 auto;min-height:0;height:100%;overflow:hidden}
         .n3xn-edit-page .ep-help{padding:5px 9px;color:inherit;opacity:.65;font-size:11px;border-top:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
@@ -58,7 +60,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
       </div>
       <div class="ep-toolbar ep-hidden" data-visual-tools>
-        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button>
+        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
         <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
@@ -288,38 +290,19 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
-      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
+      if (next === "visual") { if(visual.innerHTML!==getCode())visualEditor?.setHTML(getCode()); visual.contentEditable = String(editable); }
       if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.17").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
       else if (editor) win.requestAnimationFrame(() => { try { editor.layout(); } catch (_) {} });
     };
-    let selectedNode = null;
-    const selectedElement = () => selectedNode && visual.contains(selectedNode) ? selectedNode : null;
-    const clearSelection = () => {
-      visual.querySelectorAll("[data-ep-selected]").forEach(node => {
-        node.removeAttribute("data-ep-selected");
-        node.style.outline = node.dataset.epPreviousOutline || "";
-        delete node.dataset.epPreviousOutline;
-      });
-      selectedNode = null;
-    };
-    const selectVisualNode = node => {
-      if (!node || node === visual || !visual.contains(node)) return;
-      clearSelection();
-      selectedNode = node;
-      node.dataset.epPreviousOutline = node.style.outline || "";
-      node.dataset.epSelected = "1";
-      node.style.outline = "2px solid #258bff";
-      setStatus("<" + node.localName + "> selected • Alt+click or Alt+Backspace/Delete to remove.");
-    };
+    let visualEditor=null;
+    const selectedElement=()=>visualEditor?.selectedElement?.()||null;
+    const clearSelection=()=>visualEditor?.clearSelection?.();
+    const selectVisualNode=node=>visualEditor?.select?.(node);
     const applyVisual = () => {
       if (!win.confirm("Apply Visual mode changes to the live page? Scripts and Eruda UI are protected.")) return;
       try {
         const visualCopy = visual.cloneNode(true);
-        visualCopy.querySelectorAll("[data-ep-selected]").forEach(node => {
-          node.removeAttribute("data-ep-selected");
-          node.style.outline = node.dataset.epPreviousOutline || "";
-          delete node.dataset.epPreviousOutline;
-        });
+        visualCopy.querySelectorAll("[data-ep-selected],[data-ep-hover],[data-ep-dragging]").forEach(node => {node.removeAttribute("data-ep-selected");node.removeAttribute("data-ep-hover");node.removeAttribute("data-ep-dragging")});
         const parsed = new win.DOMParser().parseFromString(visualCopy.innerHTML, "text/html");
         applyParsedBody(parsed.body);
         baseline = snapshot(); setCode(baseline); visual.innerHTML = baseline;
@@ -336,6 +319,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         if (action === "refresh") refresh();
         else if (action === "apply-visual") applyVisual();
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
+        else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
         else if (action === "listeners") applyListenerTracking(!listenerTracking);
         else if (action === "blocksi") {
           const enabled = !blocksiObserver;
@@ -360,6 +344,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           const a = doc.createElement("a"); a.href = url; a.download = "edited-page.html"; a.click(); win.setTimeout(() => win.URL.revokeObjectURL(url), 1200);
           setStatus("Exported edited-page.html.");
         } else if (action === "undo" || action === "redo") {
+          if(mode==="visual"&&visualEditor){action==="undo"?visualEditor.undo():visualEditor.redo();return;}
           const next = historyIndex + (action === "undo" ? -1 : 1);
           if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next]; setStatus(action === "undo" ? "Undo." : "Redo."); }
         } else if (action === "link") { const url = win.prompt("Link URL:"); if (url) command("createLink", url); }
@@ -386,23 +371,13 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     code.addEventListener("blur", () => remember(getCode()));
     visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
     visual.addEventListener("blur", () => remember(visual.innerHTML));
-    visual.addEventListener("click", event => {
-      const target = event.target.closest("*");
-      if (!target || target === visual) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.altKey) { target.remove(); selectedNode = null; setCode(visual.innerHTML); setStatus("Element deleted with Alt+click."); return; }
-      selectVisualNode(target);
-    });
-    visual.addEventListener("keydown", event => {
-      if ((event.altKey && (event.key === "Backspace" || event.key === "Delete")) ||
-          (!editable && (event.key === "Backspace" || event.key === "Delete"))) {
-        const node = selectedElement();
-        if (node) { event.preventDefault(); node.remove(); selectedNode = null; setCode(visual.innerHTML); setStatus("Selected element deleted."); }
-      }
-    });
+    const drawColorInput=$("[data-draw-color]"),drawWidthInput=$("[data-draw-width]");
+    drawColorInput.addEventListener("input",()=>visualEditor?.setDrawColor(drawColorInput.value));
+    drawWidthInput.addEventListener("input",()=>visualEditor?.setDrawWidth(drawWidthInput.value));
     const initial = snapshot();
     baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
+    visualEditor=createVisualEditor({visual,win,onChange:(html,label)=>{setCode(html);remember(html)},onStatus:setStatus,isProtected:node=>isProtected(node)});
+    visualEditor.setDrawColor(drawColorInput.value);visualEditor.setDrawWidth(drawWidthInput.value);
     this.ensureMonaco = () => {
       if (editor || !loadMonaco || disposed) return;
       const currentValue = getCode();
@@ -452,7 +427,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         setStatus("Monaco ready • HTML source editing enabled.");
       }).catch(error => setStatus("Monaco unavailable; native editor remains usable. " + (error.message || error)));
     };
-    this.dispose = () => { disposed = true; blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
+    this.dispose = () => { disposed = true; visualEditor?.destroy?.(); blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
   catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
