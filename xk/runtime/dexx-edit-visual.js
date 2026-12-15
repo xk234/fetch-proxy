@@ -104,7 +104,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  * the fixed toolbar is protected from selection and never enters page content. */
 export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},onExit=()=>{}}={}){
  const body=doc.body;if(!body)throw new Error("On-page editor requires document.body");
- let selected=null,drag=null,editing=false,disposed=false,undo=[],redo=[],historyTimer=0,textEditBefore=null;
+ let selected=null,hovered=null,drag=null,editing=false,editingOriginal=null,disposed=false,undo=[],redo=[],historyTimer=0,textEditBefore=null;
  const protectedNode=n=>!n||n.nodeType!==1||n===bar||n.closest?.("[data-dexx-onpage-ui]")||!!n.shadowRoot||n.hasAttribute("data-eruda")||/eruda|dexx-f5/i.test((n.id||"")+" "+(typeof n.className==="string"?n.className:""));
  const eligible=n=>n&&n.nodeType===1&&body.contains(n)&&!protectedNode(n)&&!["html","body","script","style","link","meta","head"].includes(n.localName);
  const bar=doc.createElement("div");bar.dataset.dexxOnpageUi="1";bar.setAttribute("role","toolbar");bar.setAttribute("aria-label","DexX on-page editor");
@@ -118,13 +118,21 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const status=doc.createElement("span");status.style.cssText="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8";bar.append(status);
  const say=s=>{status.textContent=s;onStatus(s)};
  const mark=()=>{body.querySelectorAll('[data-dexx-onpage-selected],[data-dexx-onpage-hover]').forEach(n=>{n.removeAttribute("data-dexx-onpage-selected");n.removeAttribute("data-dexx-onpage-hover")});if(selected?.isConnected)selected.setAttribute("data-dexx-onpage-selected","1")};
- const select=n=>{if(!eligible(n))return;selected=n;mark();say("<"+n.localName+"> selected · drag to position");};
+ const select=n=>{if(!eligible(n))return;selected=n;hovered=null;mark();say("<"+n.localName+"> selected · drag to position");};
  const state=()=>selected?{node:selected,html:selected.innerHTML,attrs:Array.from(selected.attributes).filter(a=>!a.name.startsWith("data-dexx-onpage")).map(a=>[a.name,a.value]),style:selected.getAttribute("style"),parent:selected.parentElement,after:selected.nextSibling}:null;
  const save=()=>{if(!selected?.isConnected)return;const s=state();undo.push(s);if(undo.length>40)undo.shift();redo.length=0;};
  const applyState=s=>{if(!s?.node)return;const n=s.node;if(s.parent?.isConnected&&n.parentNode!==s.parent)s.parent.insertBefore(n,s.after?.parentNode===s.parent?s.after:null);n.innerHTML=s.html;Array.from(n.attributes).forEach(a=>{if(!s.attrs.some(x=>x[0]===a.name)&&a.name!=="data-dexx-onpage-selected")n.removeAttribute(a.name)});s.attrs.forEach(([k,v])=>n.setAttribute(k,v));if(s.style===null)n.removeAttribute("style");else n.setAttribute("style",s.style);select(n)};
  const historyPush=()=>{save();say("Change applied live.")};
  const point=e=>{let n=doc.elementFromPoint(e.clientX,e.clientY);while(n&&!eligible(n))n=n.parentElement;return n};
- const onMove=e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<4)return;if(!drag.started){drag.started=true;save();try{drag.node.setPointerCapture(e.pointerId)}catch(_){}}drag.node.style.position=drag.position==="static"?"relative":drag.position;drag.node.style.left=(drag.left+dx)+"px";drag.node.style.top=(drag.top+dy)+"px";e.preventDefault();return}const n=point(e);if(n&&n!==selected)n.setAttribute("data-dexx-onpage-hover","1")};
+ const onMove=e=>{
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<4)return;if(!drag.started){drag.started=true;save();try{drag.node.setPointerCapture(e.pointerId)}catch(_){}}drag.node.style.position=drag.position==="static"?"relative":drag.position;drag.node.style.left=(drag.left+dx)+"px";drag.node.style.top=(drag.top+dy)+"px";e.preventDefault();return}
+  const n=point(e);
+  if(hovered!==n){
+   if(hovered&&hovered!==selected)hovered.removeAttribute("data-dexx-onpage-hover");
+   hovered=n&&n!==selected?n:null;
+   if(hovered)hovered.setAttribute("data-dexx-onpage-hover","1");
+  }
+ };
  const onDown=e=>{if(e.button!==0||bar.contains(e.target)||editing)return;const n=point(e);if(!n)return;select(n);drag={node:n,x:e.clientX,y:e.clientY,left:parseFloat(win.getComputedStyle(n).left)||0,top:parseFloat(win.getComputedStyle(n).top)||0,position:win.getComputedStyle(n).position,started:false};e.preventDefault();};
  const onUp=()=>{if(!drag)return;const moved=drag.started;drag=null;if(moved)say("Position updated · live on page.")};
  const onClick=e=>{
@@ -136,7 +144,8 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
   if(editing)return;
   const n=point(e);if(n)select(n)
  };
- const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){editing=false;if(selected)selected.contentEditable="false";editBtn.textContent="Text: off";say("Text editing off.")}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
+ const setTextEditing=enabled=>{if(enabled){if(!selected?.isConnected){say("Select an element before enabling text editing.");return}if(!editing){editingOriginal={node:selected,contenteditable:selected.getAttribute("contenteditable"),tabindex:selected.getAttribute("tabindex")};selected.setAttribute("contenteditable","true");selected.setAttribute("spellcheck","true");editing=true}editBtn.textContent="Text: on";try{selected.focus({preventScroll:true})}catch(_){try{selected.focus()}catch(__){}}say("Text editing on · click or place the caret inside the selected element.")}else{editing=false;if(editingOriginal?.node?.isConnected){const n=editingOriginal.node;if(editingOriginal.contenteditable===null)n.removeAttribute("contenteditable");else n.setAttribute("contenteditable",editingOriginal.contenteditable);if(editingOriginal.tabindex===null)n.removeAttribute("tabindex");else n.setAttribute("tabindex",editingOriginal.tabindex)}editingOriginal=null;editBtn.textContent="Text: off";say("Text editing off.")}};
+ const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){setTextEditing(false)}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
 
  let erudaDragActive=false;
  const eventPath=e=>{try{return e.composedPath?.()||[]}catch(_){return[]}};
@@ -189,10 +198,10 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  try{win.open=function(){say("Navigation blocked while editing.");return null};windowOpenPatched=true}catch(_){}
  const onFocusIn=e=>{if(editing&&selected&&(e.target===selected||selected.contains(e.target)))textEditBefore=state()};
  const onFocusOut=()=>{if(!textEditBefore)return;const after=state();if(after&&textEditBefore.html!==after.html){undo.push(textEditBefore);if(undo.length>40)undo.shift();redo.length=0;say("Text edit saved to undo history.")}textEditBefore=null};
- const finish=()=>{if(disposed)return;disposed=true;removeFirewall();bar.remove();style.remove();pauseStyle.remove();if(windowOpenPatched)try{win.open=originalWindowOpen}catch(_){}pausedMedia.forEach(media=>{if(media.isConnected)try{const p=media.play();p?.catch?.(()=>{})}catch(_){}});runningAnimations.forEach(animation=>{try{animation.play()}catch(_){}});if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
+ const finish=()=>{if(disposed)return;disposed=true;removeFirewall();bar.remove();style.remove();pauseStyle.remove();if(windowOpenPatched)try{win.open=originalWindowOpen}catch(_){}pausedMedia.forEach(media=>{if(media.isConnected)try{const p=media.play();p?.catch?.(()=>{})}catch(_){}});runningAnimations.forEach(animation=>{try{animation.play()}catch(_){}});if(editing)setTextEditing(false);if(selected)selected.removeAttribute("data-dexx-onpage-selected");if(hovered)hovered.removeAttribute("data-dexx-onpage-hover");onExit()};
  bar.addEventListener("click",e=>{
   const action=e.target.closest("button")?.dataset.action;if(!action)return;
-  if(action==="edit"){editing=!editing;if(selected)selected.contentEditable=String(editing);editBtn.textContent="Text: "+(editing?"on":"off");say(editing?"Click text and edit directly.":"Text editing off.");}
+  if(action==="edit"){setTextEditing(!editing)}
   else if(action==="undo"){const s=undo.pop();if(s){redo.push(state());applyState(s)}}
   else if(action==="redo"){const s=redo.pop();if(s){undo.push(state());applyState(s)}}
   else if(action==="duplicate"&&selected){historyPush();const c=selected.cloneNode(true);c.removeAttribute("data-dexx-onpage-selected");selected.after(c);select(c)}
