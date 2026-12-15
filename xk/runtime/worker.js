@@ -10,5 +10,5 @@
  if(self.navigator?.storage?.getDirectory){const m=self.navigator.storage,original=m.getDirectory.bind(m);m.getDirectory=async()=>{const root=await original(),sites=await root.getDirectoryHandle("__xk_sites__",{create:true});return sites.getDirectoryHandle(hash(origin),{create:true});};}
  if(self.BroadcastChannel){const Native=self.BroadcastChannel;self.BroadcastChannel=new Proxy(Native,{construct(T,args){return new T("xk:"+hash(origin)+":"+String(args[0]||""));}});}
  if(self.navigator?.locks?.request){const locks=self.navigator.locks,request=locks.request.bind(locks);locks.request=(name,...args)=>request("xk:"+hash(origin)+":"+String(name),...args);}
- if(typeof self.importScripts==="function"){const nativeImport=self.importScripts.bind(self);self.importScripts=(...urls)=>nativeImport(...urls.map(url=>{const s=String(url);return s.startsWith("/__xk__/")||s==="/xk/runtime/worker.js"?s:route(s);}));}
+ if(typeof self.importScripts==="function"){const nativeImport=self.importScripts.bind(self);self.importScripts=(...urls)=>nativeImport(...urls.map(url=>{const s=String(url);return s.startsWith("/__xk__/")||s.split("?")[0]==="/xk/runtime/worker.js"?s:route(s);}));}
 })();
