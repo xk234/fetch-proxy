@@ -1,5 +1,4 @@
-/* Session-aware upstream fetch. Keep HTML bodies completely untouched while isolating
- * the streaming-transform regression. Runtime injection is intentionally disabled. */
+/* Session-aware upstream fetch with fail-open, complete-response HTML injection. */
 (() => {
  const X=self.XKSW;
  X.isNavigation=request=>request.mode==="navigate"||["document","iframe"].includes(request.destination);
@@ -19,10 +18,22 @@
   }
   const finalTarget=response.url||target;
   const headers=new Headers(response.headers);
-  for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options","content-security-policy-report-only"])headers.delete(name);
+  const upstreamCsp=headers.get("content-security-policy")||"";
+  // CSP enforcement is neutralized on proxied documents so the injected
+  // runtime and rewritten target resources can execute. Keep the original
+  // policy as metadata for compatibility/diagnostics; report-only remains
+  // report-only and is deliberately retained.
+  if(upstreamCsp)headers.set("x-xk-upstream-csp",upstreamCsp);
+  headers.delete("content-security-policy");
+  for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options"])headers.delete(name);
   const safe=X.applyProxyResponseHeaders(headers,finalTarget,X.isNavigation(request));
-  // Preserve the native upstream body stream byte-for-byte. No TextDecoder,
-  // TransformStream, HTML parsing, or runtime injection on this path.
-  return new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  const safeResponse=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  // Only top-level navigations are rewritten initially. Subframes, scripts,
+  // stylesheets, APIs, media, downloads, ranges and all other resources pass
+  // through without body transformation.
+  if(request.mode==="navigate"&&request.destination==="document"&&request.method==="GET"){
+   return await X.injectDocument(safeResponse,finalTarget,session,request);
+  }
+  return safeResponse;
  };
 })();
