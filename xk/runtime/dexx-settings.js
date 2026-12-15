@@ -71,8 +71,8 @@
   const applyStyle = settings => {
     const s=settings||{};
     const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
-    document.documentElement.style.filter="brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)";
-    document.documentElement.style.zoom=zoom+"%";
+    document.documentElement.style.filter=(brightness!==100||contrast!==100||saturation!==100)?"brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)":"";
+    document.documentElement.style.zoom=zoom===100?"":zoom+"%";
     button.hidden=s.buttonDock==="hidden";
     {
       const dock=s.buttonDock||"bottom-right";
