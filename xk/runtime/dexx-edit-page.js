@@ -289,7 +289,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
       if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
-      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.16").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
+      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.17").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
       else if (editor) win.requestAnimationFrame(() => { try { editor.layout(); } catch (_) {} });
     };
     let selectedNode = null;
