@@ -29,7 +29,7 @@ export function render(root,c){
   globalTab.setAttribute("aria-pressed",String(c.scope==="global"));siteTab.setAttribute("aria-pressed",String(c.scope==="window"));for(const el of controls)if(el.type==="range"){const out=el.parentElement?.querySelector("output");if(out)out.textContent=el.value}
  }
  globalTab.addEventListener("click",()=>{c.scope="global";load()});siteTab.addEventListener("click",()=>{c.scope="window";load()});
- save.addEventListener("click",()=>{const v=values();c.saveScope(v);c.post({action:"apply",settings:c.effective(),targetOrigin:new URL(c.target).origin,scope:"window"})});
+ save.addEventListener("click",()=>{const v=values();c.saveScope(v)});
  reset.addEventListener("click",()=>{if(c.scope==="global"){c.global={...c.defaults};c.write(c.GLOBAL_KEY,c.global)}else{delete c.sites[c.siteKey];c.write(c.SITE_KEY,c.sites)}load();c.post({action:"apply",settings:c.effective(),targetOrigin:new URL(c.target).origin,scope:"window"});c.status("Reset "+c.scope+" F5 / cursor settings")});
  load();
 }
