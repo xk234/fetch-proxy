@@ -946,7 +946,7 @@ function installPenguinEruda(doc, openPanel = false) {
           // Eruda's public add() API is only active after init(). Register the isolated DexX iframe tool afterward; it no longer moves page-level settings DOM.
           installDexXErudaTool(win);
           if (!win.__n3xnEditPageLoader) {
-            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.16")
+            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.17")
               .then(({installEditPageTool}) => installEditPageTool(win, doc, () =>
                 loadN3xnMonaco(win, doc).then(base => new Promise((resolve, reject) =>
                   win.require(["vs/editor/editor.main"], () => resolve(base), reject)
