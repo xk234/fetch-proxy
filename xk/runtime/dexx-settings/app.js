@@ -3,7 +3,7 @@ import { render as renderIdentity } from "./modules/identity-keybinds.js";
 import { render as renderSiteData } from "./modules/site-data.js";
 import { render as renderProxyInfo } from "./modules/proxy-info.js";
 import { render as renderOffline } from "./modules/offline-monaco.js";
-import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.19";
+import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.30";
 import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.29";
 import { render as renderTheme } from "./modules/theme.js?v=4.9.29";
 
