@@ -18,7 +18,8 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{await X.ensur
 self.addEventListener("message",event=>X.handleMessage(event));
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
- if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}\n if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
+ if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}
+ if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
   try{
