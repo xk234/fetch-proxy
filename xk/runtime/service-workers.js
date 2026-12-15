@@ -1,0 +1,80 @@
+/* DexX virtual Service Worker API for shared-origin proxy sessions. */
+(() => {
+ "use strict";
+ if(window.__DEXX_VIRTUAL_SW__)return;
+ const meta=document.querySelector('meta[name="xk-proxy-target"]');
+ if(!meta||!("serviceWorker" in navigator)||typeof Worker!=="function")return;
+ let target;try{target=new URL(meta.content)}catch(_){return}
+ const container=navigator.serviceWorker,nativeFetch=window.fetch.bind(window);
+ const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+ const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,regs=new Map(),workers=new Map();
+ const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
+ const asTarget=(value,baseURL=target.href)=>{const u=new URL(value,baseURL);if(u.origin===location.origin){const p=u.pathname.startsWith(base)?u.pathname:base+u.pathname.replace(/^\/+/,"");return new URL(p+u.search+u.hash,target.origin).href}return u.href};
+ const proxyPath=value=>{const u=new URL(value);if(u.origin!==target.origin)throw new DOMException("Service Worker scripts must be same-origin with the proxied site.","SecurityError");const p=u.pathname.startsWith(base)?u.pathname.slice(base.length):u.pathname.replace(/^\/+/,"");return "/"+p+u.search};
+ const matches=(scope,url)=>{const a=new URL(scope),b=new URL(url);return a.origin===b.origin&&b.pathname.startsWith(a.pathname)};
+ const load=()=>{try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}};
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify([...regs.values()].map(r=>r.record)))}catch(e){console.warn("[DexX SW] Could not persist registrations",e)}};
+ const matching=()=>[...regs.values()].filter(r=>matches(r.scope,current())).sort((a,b)=>b.scope.length-a.scope.length)[0]||null;
+ const emit=(obj,type)=>{const e=new Event(type);obj.dispatchEvent(e);try{obj["on"+type]?.call(obj,e)}catch(_){}};
+ let controller=null;
+ const syncController=()=>{const next=matching()?.active||null;if(next!==controller){controller=next;container.dispatchEvent(new Event("controllerchange"))}};
+ class WorkerFacade extends EventTarget{
+  constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
+   const q=new URLSearchParams({target:record.target,script:record.script,scope:record.scope,session:record.session||hash(record.target)});
+   this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{name:"DexX-SW-"+hash(record.scope)});
+   this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
+   this.worker.addEventListener("message",e=>this.receive(e.data||{}));
+   this.worker.addEventListener("error",e=>this.fail(new Error(e.message||"Service Worker worker failed")));
+  }
+  receive(d){if(d.type==="ready"){this.state="installed";emit(this,"statechange");this.resolveReady(this);return}
+   if(d.type==="reply"){const p=this.pending.get(d.id);if(!p)return;this.pending.delete(d.id);d.error?p.reject(new Error(d.error)):p.resolve(d);return}
+   if(d.type==="open-window"){try{window.open(window.__XK_PROXY__?.routeURL(d.url)||d.url,"_blank","noopener")}catch(_){}}
+   if(d.type==="unregister"){unregister(this.record.scope)}
+   if(d.type==="update"){update(this.record.scope).catch(console.warn)}
+   if(d.type==="worker-error")console.warn("[DexX SW] Worker script error:",d.error);
+  }
+  call(data){return new Promise((resolve,reject)=>{const id=++this.seq;this.pending.set(id,{resolve,reject});this.worker.postMessage({...data,id})})}
+  postMessage(data){this.worker.postMessage({type:"message",data,origin:target.origin})}
+  terminate(){this.worker?.terminate();this.state="redundant";emit(this,"statechange");for(const p of this.pending.values())p.reject(new Error("Service Worker stopped"));this.pending.clear()}
+  fail(e){this.state="redundant";emit(this,"statechange");this.rejectReady?.(e);for(const p of this.pending.values())p.reject(e);this.pending.clear()}
+ }
+ class Registration extends EventTarget{
+  constructor(record){super();this.record=record;this.scope=record.scope;this.updateViaCache=record.updateViaCache||"imports";this.installing=null;this.waiting=null;this.active=null;this.onupdatefound=null;this.navigationPreload={enable:async()=>{},disable:async()=>{},getState:async()=>({enabled:false,headerValue:""})}}
+  update(){return update(this.scope)}
+  unregister(){return unregister(this.scope)}
+ }
+ const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);const worker=new WorkerFacade(record);reg.installing=worker;emit(reg,"updatefound");await worker.ready;
+  try{await worker.call({type:"lifecycle",event:"install"});worker.state="installed";emit(worker,"statechange");reg.installing=null;reg.waiting=worker;
+   await worker.call({type:"lifecycle",event:"activate"});worker.state="activated";emit(worker,"statechange");reg.waiting=null;reg.active=worker;syncController();return reg
+  }catch(e){worker.fail(e);reg.installing=null;throw e}
+ };
+ const unregister=async scope=>{const r=regs.get(scope);if(!r)return false;for(const w of [r.installing,r.waiting,r.active])w?.terminate();regs.delete(scope);save();syncController();return true};
+ const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
+ const register=async(scriptURL,options={})=>{
+  const script=asTarget(scriptURL,target.href);if(new URL(script).origin!==target.origin)throw new DOMException("Cross-origin Service Worker script rejected.","SecurityError");
+  const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
+  if(options.type==="module")throw new DOMException("Module Service Workers are not supported by the current virtual runtime; classic workers are supported.","NotSupportedError");
+  if(options.type&&options.type!=="classic")throw new TypeError("Invalid Service Worker type.");
+  const rec={script,scope,target:target.href,session:hash(target.href),type:"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
+  const old=regs.get(scope);if(old&&old.record.script===script)return old;if(old)await unregister(scope);
+  const reg=await boot(rec);save();return reg
+ };
+ const workerFetch=async(reg,request)=>{
+  const active=reg?.active;if(!active||active.state!=="activated")return null;
+  const url=asTarget(request.url,current()),body=["GET","HEAD"].includes(request.method)?null:await request.clone().arrayBuffer();
+  const result=await active.call({type:"fetch",request:{url,method:request.method,headers:[...request.headers],body,mode:request.mode,redirect:request.redirect,cache:request.cache}});
+  if(!result.handled)return null;if(result.error)throw new TypeError("Service Worker fetch handler failed: "+result.error);
+  return new Response(result.body,{status:result.status,statusText:result.statusText,headers:result.headers})
+ };
+ window.fetch=async function(input,init){const req=input instanceof Request?new Request(input,init):new Request(input,init),reg=matching();if(!reg?.active)return nativeFetch(input,init);const response=await workerFetch(reg,req);return response||nativeFetch(input,init)};
+ const restore=async()=>{for(const rec of load()){if(rec?.target!==target.href||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController()};
+ const ready=restore().then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
+ const define=(name,value)=>{try{Object.defineProperty(container,name,{configurable:true,value})}catch(e){console.warn("[DexX SW] API shim unavailable:",name,e)}};
+ define("register",register);
+ define("getRegistration",async url=>[...regs.values()].filter(r=>matches(r.scope,asTarget(url||current(),current()))).sort((a,b)=>b.scope.length-a.scope.length)[0]);
+ define("getRegistrations",async()=>[...regs.values()]);
+ define("ready",ready);
+ try{Object.defineProperty(container,"controller",{configurable:true,get:()=>matching()?.active||null})}catch(_){}
+ window.__DEXX_VIRTUAL_SW__={version:"0.2.0",target:target.href,registrations:regs,ready,getController:()=>matching()?.active||null};
+ console.info("[DexX SW] Virtual Service Worker layer active:",target.origin);
+})();
