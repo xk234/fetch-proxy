@@ -921,6 +921,32 @@ function installPenguinEruda(doc, openPanel = false) {
       return true;
     };
 
+    function installDexXErudaTool(win) {
+      if (!win || !win.eruda || win.__n3xnDexXErudaToolInstalled) return false;
+      const settings = win.__DEXX_FETCHPROXY_SETTINGS__;
+      if (!settings || typeof settings.mountInto !== "function") return false;
+      try {
+        win.eruda.add({
+          name: "DexX",
+          init($el) {
+            const host = $el && typeof $el.get === "function" ? $el.get(0) :
+              ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
+            if (!host) throw new Error("Eruda did not provide a DexX tool container.");
+            host.style.cssText = "height:100%;width:100%;overflow:auto;box-sizing:border-box;padding:12px;";
+            settings.mountInto(host);
+          },
+          show() {},
+          hide() {},
+          destroy() { try { settings.unmount && settings.unmount(); } catch (_) {} }
+        });
+        win.__n3xnDexXErudaToolInstalled = true;
+        return true;
+      } catch (error) {
+        win.console.warn("[DexX Eruda] Could not register settings tool:", error);
+        return false;
+      }
+    }
+
     const initializeErudaHidden = () => {
       if (win.__penguinErudaInitPending || win.__n3xnErudaInitPromise) return true;
       const run = async () => {
@@ -971,6 +997,7 @@ function installPenguinEruda(doc, openPanel = false) {
             elementsTool.config.set("overrideEventTarget", true);
           }
           installN3xnErudaEnhancements(win, doc);
+          installDexXErudaTool(win);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
           // Deliberately do NOT call eruda.show(): the floating entry button
           // is the only control that should open the panel.
