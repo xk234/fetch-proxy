@@ -24,20 +24,23 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     root.className = "n3xn-edit-page";
     root.innerHTML = `
       <style>
-        .n3xn-edit-page{height:100%;min-height:0;display:flex;flex-direction:column;background:#0b1019;color:#e8eef8;font:13px system-ui;overflow:hidden}
+        .n3xn-edit-page{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--n3xn-eruda-panel,#090d15);color:var(--n3xn-eruda-text,#f2f4f8);font:12px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace;color-scheme:dark}
         .n3xn-edit-page *{box-sizing:border-box}
-        .n3xn-edit-page button,.n3xn-edit-page select,.n3xn-edit-page input{font:inherit;color:inherit;background:#172235;border:1px solid #34445e;border-radius:6px;padding:6px 9px}
-        .n3xn-edit-page button{cursor:pointer}.n3xn-edit-page button[aria-pressed=true],.n3xn-edit-page button.active{border-color:#258bff;background:#12345a}
+        .n3xn-edit-page button,.n3xn-edit-page select,.n3xn-edit-page input{font:inherit;color:inherit;background:var(--n3xn-eruda-bg,#05070c);border:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));border-radius:4px;padding:6px 9px}
+        .n3xn-edit-page button{cursor:pointer}.n3xn-edit-page button[aria-pressed=true],.n3xn-edit-page button.active{border-color:var(--n3xn-eruda-accent,#ff334f);background:color-mix(in srgb,var(--n3xn-eruda-accent,#ff334f) 16%,transparent)}
         .n3xn-edit-page button:disabled{opacity:.4;cursor:not-allowed}
-        .n3xn-edit-page .ep-top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #26364d;flex-wrap:wrap}
-        .n3xn-edit-page .ep-title{font-weight:700;margin-right:auto}.n3xn-edit-page .ep-status{padding:5px 9px;color:#9fb0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .n3xn-edit-page .ep-toolbar{display:flex;gap:5px;align-items:center;padding:7px;flex-wrap:wrap;border-bottom:1px solid #26364d}
-        .n3xn-edit-page .ep-work{flex:1;min-height:0;position:relative;overflow:hidden}
-        .n3xn-edit-page .ep-code,.n3xn-edit-page .ep-visual{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;resize:none;padding:12px;background:#080d15;color:#dbeafe;font:12px/1.5 ui-monospace,monospace;tab-size:2}
-        .n3xn-edit-page .ep-visual{overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
-        .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid #258bff;outline-offset:-2px}
+        .n3xn-edit-page .ep-top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));flex-wrap:wrap}
+        .n3xn-edit-page .ep-title{font-weight:700;margin-right:auto}.n3xn-edit-page .ep-status{padding:5px 9px;color:inherit;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .n3xn-edit-page .ep-toolbar{display:flex;gap:5px;align-items:center;padding:7px;flex-wrap:wrap;border-bottom:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
+        .n3xn-edit-page .ep-work{display:flex;flex:1 1 auto;min-height:260px;height:100%;position:relative;overflow:hidden}
+        .n3xn-edit-page .ep-code{position:absolute;inset:0;width:100%;height:100%;min-height:260px;border:0;border-radius:0;resize:none;padding:12px;background:var(--n3xn-eruda-bg,#05070c);color:var(--n3xn-eruda-text,#f2f4f8);font:12px/1.5 ui-monospace,monospace;tab-size:2}
+        .n3xn-edit-page .ep-code.penguin-source-monaco{position:relative;inset:auto;display:block;flex:1 1 auto;min-width:0;min-height:260px;height:100%;width:100%;padding:0;overflow:hidden;cursor:text;pointer-events:auto}
+        .n3xn-edit-page .ep-visual{position:absolute;inset:0;width:100%;height:100%;overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
+        .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid var(--n3xn-eruda-accent,#ff334f);outline-offset:-2px}
         .n3xn-edit-page .ep-hidden{display:none!important}
-        .n3xn-edit-page .ep-storage{flex:1;min-height:0;overflow:hidden}.n3xn-edit-page .ep-help{padding:5px 9px;color:#91a4bf;font-size:11px;border-top:1px solid #26364d}
+        .n3xn-edit-page .ep-storage{display:flex;flex:1 1 auto;min-height:0;height:100%;overflow:hidden}
+        .n3xn-edit-page .ep-help{padding:5px 9px;color:inherit;opacity:.65;font-size:11px;border-top:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
+        .n3xn-edit-page .ep-work.ep-hidden,.n3xn-edit-page .ep-storage.ep-hidden{display:none!important}
       </style>
       <div class="ep-top">
         <span class="ep-title">Edit Page</span>
@@ -76,10 +79,28 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     this.root = root;
     const $ = (selector) => root.querySelector(selector);
     const codeSurface = () => this.codeHost || code;
-    const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]");
+    const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]"), work = $(".ep-work");
     let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false, storageMounted = false;
     let baseline = "", disposed = false;
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
+    const defineThemeForEditPage = (targetWindow) => {
+      const monaco = targetWindow.monaco;
+      if (!monaco?.editor) return "vs-dark";
+      const name = "n3xn-eruda-edit-page";
+      try {
+        monaco.editor.defineTheme(name, {
+          base:"vs-dark", inherit:true, rules:[],
+          colors:{
+            "editor.background":"#090d15","editor.foreground":"#f2f4f8",
+            "editorCursor.foreground":"#ff334f","editor.selectionBackground":"#6b2335",
+            "editor.inactiveSelectionBackground":"#3b1c28","editorLineNumber.foreground":"#657080",
+            "editorLineNumber.activeForeground":"#f2f4f8","editor.lineHighlightBackground":"#ffffff08"
+          }
+        });
+        return name;
+      } catch (_) { return "vs-dark"; }
+    };
+
     const knownBlocksi = (node) => {
       if (!node || node.nodeType !== 1) return false;
       const id = String(node.id || "").toLowerCase();
@@ -263,12 +284,13 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       codeSurface().classList.toggle("ep-hidden", next !== "code");
       visual.classList.toggle("ep-hidden", next !== "visual");
       storageHost.classList.toggle("ep-hidden", next !== "storage");
+      work.classList.toggle("ep-hidden", next === "storage");
       $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
       if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
-      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.15").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
-      else if (editor) editor.layout();
+      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.16").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
+      else if (editor) win.requestAnimationFrame(() => { try { editor.layout(); } catch (_) {} });
     };
     let selectedNode = null;
     const selectedElement = () => selectedNode && visual.contains(selectedNode) ? selectedNode : null;
@@ -391,35 +413,46 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         const styleRoot = root.getRootNode?.();
         const cssRoot = styleRoot && styleRoot.nodeType === 11 ? styleRoot : (doc.head || doc.documentElement);
         const cssBase = String(base || win.__n3xnMonacoBase || "/monaco/min/").replace(/\/?$/, "/");
-        for (const [name, href] of [
-          ["editor", cssBase + "vs/editor/editor.main.css"],
-          ["codicons", cssBase + "vs/base/browser/ui/codicons/codicon/codicon.css"]
-        ]) {
-          if (!cssRoot.querySelector?.('link[data-dexx-edit-monaco="' + name + '"]')) {
-            const link = doc.createElement("link");
-            link.rel = "stylesheet";
-            link.href = href;
-            link.dataset.dexxEditMonaco = name;
-            cssRoot.appendChild(link);
+        // Match Sources' Shadow DOM stylesheet setup and host class exactly.
+        if (styleRoot && styleRoot.nodeType === 11 && !styleRoot.querySelector('link[data-penguin-monaco-css]')) {
+          const css = doc.createElement("link");
+          css.rel = "stylesheet";
+          css.href = cssBase + "vs/editor/editor.main.css";
+          css.dataset.penguinMonacoCss = "true";
+          styleRoot.appendChild(css);
+          const shadowStyle = doc.createElement("style");
+          shadowStyle.dataset.penguinMonacoCss = "true";
+          shadowStyle.textContent = '.penguin-source-monaco,.penguin-source-monaco *{cursor:text!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important}.penguin-source-monaco .monaco-editor,.penguin-source-monaco .monaco-editor *{box-sizing:content-box}.penguin-source-monaco .inputarea{cursor:text!important;opacity:0!important}.penguin-source-monaco .cursor{visibility:visible!important;opacity:1!important}.penguin-source-monaco .view-lines{cursor:text!important}.penguin-source-monaco .monaco-scrollable-element{overflow:hidden!important}';
+          styleRoot.appendChild(shadowStyle);
+        } else if (!styleRoot || styleRoot.nodeType !== 11) {
+          if (!cssRoot.querySelector('link[data-dexx-edit-editor-css]')) {
+            const css = doc.createElement("link"); css.rel = "stylesheet";
+            css.href = cssBase + "vs/editor/editor.main.css"; css.dataset.dexxEditEditorCss = "true";
+            cssRoot.appendChild(css);
           }
         }
         const editorHost = doc.createElement("div");
-        editorHost.className = "ep-code";
+        editorHost.className = "ep-code penguin-source-monaco";
+        editorHost.style.cssText = "position:relative;inset:auto;display:block;flex:1 1 auto;min-width:0;min-height:260px;height:100%;width:100%;padding:0;overflow:hidden;cursor:text;pointer-events:auto";
         fallbackHost.replaceWith(editorHost);
         this.codeHost = editorHost;
         editor = win.monaco.editor.create(editorHost, {
-          value: currentValue, language: "html", theme: "vs-dark",
-          automaticLayout: true, minimap: {enabled:false}, fontSize:12,
+          value: currentValue, language: "html", theme: defineThemeForEditPage(win),
+          automaticLayout: true, minimap: {enabled:false}, fontSize:13,
           wordWrap:"on", scrollBeyondLastLine:false, tabSize:2,
-          lineNumbers:"on", renderLineHighlight:"line"
+          lineNumbers:"on", renderLineHighlight:"all", readOnly:false, domReadOnly:false,
+          cursorBlinking:"blink", cursorStyle:"line", contextmenu:true
         });
         editor.onDidChangeModelContent(() => { setStatus("Unsaved code changes."); });
         editor.onDidBlurEditorWidget(() => remember(editor.getValue()));
-        this.layout = () => editor?.layout();
+        const layoutEditor = () => { try { if (editor && editorHost.isConnected) editor.layout(); } catch (_) {} };
+        this.layout = layoutEditor;
+        if (win.ResizeObserver) { this.editorResizeObserver = new win.ResizeObserver(layoutEditor); this.editorResizeObserver.observe(work); this.editorResizeObserver.observe(editorHost); }
+        win.requestAnimationFrame(() => win.requestAnimationFrame(() => { layoutEditor(); try { editor.focus(); } catch (_) {} }));
         setStatus("Monaco ready • HTML source editing enabled.");
       }).catch(error => setStatus("Monaco unavailable; native editor remains usable. " + (error.message || error)));
     };
-    this.dispose = () => { disposed = true; blocksiObserver?.disconnect(); blocksiObserver = null; try { editor?.dispose(); } catch (_) {} };
+    this.dispose = () => { disposed = true; blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
   catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
