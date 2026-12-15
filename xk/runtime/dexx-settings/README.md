@@ -1,7 +1,7 @@
 # DexX FetchProxy settings modules
 
-The D button and Eruda's DexX tool both load the same settings application:
-- `app.html` / `app.js`: settings application shell and module loader.
+The D button and Eruda's DexX tool both mount the same settings application directly inside their own closed Shadow DOM roots (no iframe):
+- `app.js`: embeddable settings application shell and module loader.
 - `app.css`: styles scoped to the settings document.
 - `modules/*.js`: independent ES modules exporting `render(root, context)`.
 - `../dexx-settings.js`: page-side bridge, D/F5 overlays, and the closed Shadow DOM host.
@@ -18,10 +18,10 @@ A module can use the context helpers `el`, `button`, `section`, `note`, `select`
 ## Isolation rules
 
 - Do not inject individual settings modules into the proxied document.
-- Keep module imports inside `app.js`; they execute in the settings iframe's own JavaScript realm.
-- The page-side host is mounted in a closed Shadow DOM. The app iframe is same-origin and sandboxed with scripts and same-origin storage enabled, so it can use localStorage, IndexedDB, and the controlling service worker without sharing the proxied page's JavaScript global scope.
+- Keep module imports inside `app.js`; they execute as ES modules with module-local scope, not as page globals.
+- The page-side host and Eruda tool mount each app inside a closed Shadow DOM. The app's CSS is scoped to that root; module code uses lexical module scope and does not publish module globals.
 - Keep module CSS in `app.css`; it cannot leak into the proxied page.
-- Use the parent message bridge for page actions. The host validates messages by checking the sending iframe's WindowProxy before handling them.
+- Use the explicit bridge object passed to `mountDexXSettings` for page actions. Do not use `postMessage` or expose the proxied page's DOM/global object to settings modules.
 - Avoid adding globals to the proxied page. The only public page-side bridge is `window.__DEXX_FETCHPROXY_SETTINGS__`, used by the Eruda plugin.
 
 ## Existing bridge actions
