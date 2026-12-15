@@ -44,7 +44,7 @@
  nativeAdd("message",async event=>{const d=event.data||{};
   if(d.type==="lifecycle"){try{if(d.event==="activate")registration.active={state:"activated",scriptURL:script,postMessage:data=>postMessage({type:"client-message",data})};await dispatch(d.event,new ExtendableEvent(d.event));postMessage({type:"reply",id:d.id,ok:true})}catch(e){postMessage({type:"reply",id:d.id,error:String(e?.message||e)})}}
   if(d.type==="fetch"){try{const e=new FetchEvent(d.request);await dispatch("fetch",e);if(!e.handled){postMessage({type:"reply",id:d.id,handled:false});return}const r=await e.responsePromise;if(!(r instanceof Response))throw new TypeError("respondWith must resolve to a Response");const body=await r.arrayBuffer();postMessage({type:"reply",id:d.id,handled:true,status:r.status,statusText:r.statusText,headers:[...r.headers],body},[body])}catch(e){postMessage({type:"reply",id:d.id,handled:true,error:String(e?.message||e)})}}
-  if(d.type==="message"){try{const e=new MessageEvent("message",{data:d.data,origin:d.origin||"",ports:event.ports||[]});await dispatch("message",e)}catch(e){postMessage({type:"worker-error",error:String(e?.message||e)})}}
+  if(d.type==="message"){try{const e=new MessageEvent("message",{data:d.data,origin:d.origin||"",source:client,ports:event.ports||[]});await dispatch("message",e)}catch(e){postMessage({type:"worker-error",error:String(e?.message||e)})}}
  });
  try{Object.defineProperty(self,"location",{configurable:true,get:()=>new URL(script)});Object.defineProperty(self,"origin",{configurable:true,get:()=>new URL(target).origin})}catch(_){}
  const ready=()=>{registration.active={state:"activated",scriptURL:script,postMessage:data=>postMessage({type:"client-message",data})};postMessage({type:"ready"})};
