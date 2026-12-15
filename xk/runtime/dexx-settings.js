@@ -4,6 +4,7 @@
   const ROOT_ID = "__dexx_fetchproxy_settings_host";
   const TARGET = (() => { try { return new URL(document.querySelector('meta[name="xk-proxy-target"]')?.content || location.href).href; } catch (_) { return location.href; } })();
   const TARGET_ORIGIN = (() => { try { return new URL(TARGET).origin; } catch (_) { return location.origin; } })();
+  const DISPLAY_TARGET = (() => { try { const url=new URL(TARGET);url.username="";url.password="";for(const key of [...url.searchParams.keys()])if(/token|auth|signature|secret|api.?key|code/i.test(key))url.searchParams.set(key,"[redacted]");return url.href; } catch (_) { return String(TARGET).slice(0,500); } })();
   const NATIVE_USER_AGENT = navigator.userAgent;
   const NATIVE_LANGUAGE = navigator.language || "en-US";
   const DEVICE_PROFILES = {
@@ -43,7 +44,7 @@
   button.setAttribute("aria-label","Open DexX window settings"); button.title = "DexX settings · drag to reposition";
   const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("aria-label","DexX window settings");
   const frame = document.createElement("iframe"); frame.title = "DexX isolated settings"; frame.loading = "eager"; frame.setAttribute("sandbox","allow-scripts allow-same-origin"); frame.referrerPolicy = "no-referrer";
-  frame.src = "/xk/runtime/dexx-settings/app.html?target=" + encodeURIComponent(TARGET);
+  frame.src = "/xk/runtime/dexx-settings/app.html?target=" + encodeURIComponent(DISPLAY_TARGET);
   panel.append(frame);
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
   shadow.append(style,button,panel,f5);
@@ -100,7 +101,7 @@
     if(s.extraInfo){
       lines.push("F5 · DEXX PAGE INFO");
       if(s.f5Title!==false)lines.push("TITLE "+(document.title||"(untitled)"));
-      if(s.f5Location!==false)lines.push("UNPROXIED LOCATION "+TARGET);
+      if(s.f5Location!==false)lines.push("UNPROXIED LOCATION "+DISPLAY_TARGET);
       if(s.f5Viewport!==false)lines.push("VIEWPORT "+document.documentElement.clientWidth+" × "+document.documentElement.clientHeight);
       if(s.f5Network!==false){const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;const detail=connection?[connection.effectiveType||"unknown",connection.downlink?connection.downlink+" Mbps":"",connection.rtt?connection.rtt+" ms RTT":""].filter(Boolean).join(" · "):"connection info unavailable";lines.push("NETWORK "+(navigator.onLine?"online":"offline")+" · "+detail)}
       lines.push("LANG / REGION "+(s.language||"auto")+" · "+(s.region||"US"),"WEBRTC "+String(s.webrtc||"block").toUpperCase()+" · CLOAK "+(s.cloak?"ON":"OFF"));
@@ -204,7 +205,7 @@
   window.addEventListener("online",()=>renderF5(activeSettings));window.addEventListener("offline",()=>renderF5(activeSettings));
   const api={
     open:()=>panel.classList.add("open"),close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,
-    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.setAttribute("sandbox","allow-scripts allow-same-origin");embedded.referrerPolicy="no-referrer";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
+    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.setAttribute("sandbox","allow-scripts allow-same-origin");embedded.referrerPolicy="no-referrer";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(DISPLAY_TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
     unmount(){for(const child of embeddedFrames){try{settingsFrames.delete(child.contentWindow)}catch(_){}child.remove()}embeddedFrames.clear()}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
