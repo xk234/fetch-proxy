@@ -953,6 +953,13 @@ function installPenguinEruda(doc, openPanel = false) {
                   defaults: getPenguinErudaPrefs(win),
                 });
               }
+              // Eruda builds can briefly append their panel in the visible state
+              // while constructing the UI. Close it synchronously before any
+              // DexX tools, observers, or asynchronous asset work can run.
+              // Preserve an explicit request to open Eruda from the launcher.
+              if (!win.__penguinErudaOpenOnReady) {
+                try { win.eruda.hide(); } catch (_) {}
+              }
               if (win.eruda._isInit !== true) {
                 throw new Error("Eruda init() returned without setting its initialized state.");
               }
@@ -984,7 +991,12 @@ function installPenguinEruda(doc, openPanel = false) {
           }
           installN3xnErudaEnhancements(win, doc);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
-          // Keep Eruda closed until its own launcher or the DexX shortcut opens it.
+          // Reassert the hidden state after all plugins have registered. This
+          // prevents a plugin's mount/render pass from leaving a panel overlay
+          // over the proxied page during background initialization.
+          if (!win.__penguinErudaOpenOnReady) {
+            try { win.eruda.hide(); } catch (_) {}
+          }
           installMonacoInConsole();
           installMonacoInSources();
           win.__penguinErudaInitialized = true;
