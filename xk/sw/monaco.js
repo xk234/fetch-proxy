@@ -5,7 +5,8 @@
  const PREFIX="/monaco/";
  const BASE="https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/";
  const LIST="https://data.jsdelivr.com/v1/package/npm/monaco-editor@"+VERSION+"/flat";
- const CACHE="dexx-monaco-package-"+VERSION;
+ const CACHE="dexx-monaco-package-"+VERSION; // Shared persistent CacheStorage for Monaco + Eruda runtime assets.
+ const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css"];
  const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
  const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
  const CORE=[
@@ -19,6 +20,26 @@
  const mime=path=>{const p=String(path).split("?")[0].toLowerCase();if(p.endsWith(".wasm"))return"application/wasm";if(p.endsWith(".css"))return"text/css; charset=utf-8";if(p.endsWith(".json"))return"application/json";if(p.endsWith(".mjs")||p.endsWith(".js"))return"application/javascript; charset=utf-8";if(p.endsWith(".html"))return"text/html; charset=utf-8";if(p.endsWith(".woff2"))return"font/woff2";if(p.endsWith(".woff"))return"font/woff";if(p.endsWith(".ttf"))return"font/ttf";if(p.endsWith(".svg"))return"image/svg+xml";if(p.endsWith(".png"))return"image/png";return"application/octet-stream"};
  const localUrl=path=>self.location.origin+PREFIX+String(path).replace(/^\/+/, "");
  async function safeFetch(url){const response=await fetch(url,{mode:"cors",credentials:"omit",redirect:"follow",cache:"force-cache"});const type=(response.headers.get("content-type")||"").toLowerCase();if(!response.ok||type.includes("text/html"))throw new Error("Monaco asset HTTP "+response.status+" / "+type);const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
+ X.serveRuntimeAsset=async request=>{
+  const url=new URL(request.url),cache=await caches.open(CACHE);
+  const hit=await cache.match(request,{ignoreSearch:true});if(hit)return hit;
+  try{
+   const response=await fetch(request,{credentials:"same-origin",redirect:"follow",cache:"no-cache"});
+   const type=(response.headers.get("content-type")||"").toLowerCase();
+   if(!response.ok||type.includes("text/html"))throw new Error("Runtime asset HTTP "+response.status+" / "+type);
+   const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");headers.set("cache-control","public, max-age=31536000, immutable");
+   const out=new Response(response.body,{status:response.status,statusText:response.statusText,headers});await cache.put(request.url,out.clone());return out;
+  }catch(error){return new Response("Eruda runtime asset unavailable offline: "+url.pathname+"\\n"+(error.message||error),{status:503,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-dexx-runtime-offline-miss":"1"}})}
+ };
+ X.warmErudaAssets=async()=>{
+  const cache=await caches.open(CACHE);
+  const results=await Promise.all(RUNTIME_ASSETS.map(async path=>{
+   const url=self.location.origin+path;
+   try{if(await cache.match(url))return true;const response=await fetch(url,{credentials:"same-origin",cache:"no-cache"});const type=(response.headers.get("content-type")||"").toLowerCase();if(!response.ok||type.includes("text/html"))throw new Error("HTTP "+response.status+" / "+type);const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");await cache.put(url,new Response(response.body,{status:response.status,statusText:response.statusText,headers}));return true}
+   catch(error){console.warn("[DexX Eruda] Runtime asset not warmed:",path,error);return false}
+  }));
+  const ready=results.filter(Boolean).length;console.info("[DexX Runtime] Eruda assets:",ready+"/"+RUNTIME_ASSETS.length,"shared cache:",CACHE);return{ready,total:RUNTIME_ASSETS.length,cache:CACHE};
+ };
  X.serveMonaco=async request=>{
   const url=new URL(request.url);const rel=url.pathname.slice(PREFIX.length)+url.search;const cache=await caches.open(CACHE);
   const hit=await cache.match(request,{ignoreSearch:true});if(hit)return hit;
