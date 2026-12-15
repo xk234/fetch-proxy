@@ -237,7 +237,7 @@ function definePenguinMonacoTheme(win) {
       win.__n3xnMonacoThemeListener=true;
       win.addEventListener("N3XN_DEXX_THEME_CHANGED",()=>{
         const theme=definePenguinMonacoTheme(win);
-        try{for(const editor of win.monaco?.editor?.getEditors?.()||[])editor.updateOptions?.({theme});}catch(_){}
+        try{win.monaco?.editor?.setTheme?.(theme)}catch(_){}
       });
     }
     return name;
@@ -957,7 +957,7 @@ function installPenguinEruda(doc, openPanel = false) {
           // Eruda's public add() API is only active after init(). Register the isolated DexX iframe tool afterward; it no longer moves page-level settings DOM.
           installDexXErudaTool(win);
           if (!win.__n3xnEditPageLoader) {
-            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.17")
+            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.30")
               .then(({installEditPageTool}) => installEditPageTool(win, doc, () =>
                 loadN3xnMonaco(win, doc).then(base => new Promise((resolve, reject) =>
                   win.require(["vs/editor/editor.main"], () => resolve(base), reject)
