@@ -20,6 +20,16 @@ self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}
  if(url.origin===self.location.origin&&(url.pathname.startsWith("/eruda/")||url.pathname.startsWith("/eruda-plugins/")||url.pathname==="/js/penguin-eruda.js"||url.pathname==="/xk/runtime/service-workers.js"||url.pathname==="/xk/runtime/service-worker-worker.js"||url.pathname==="/xk/runtime/worker.js"||url.pathname.startsWith("/xk/runtime/dexx-")||url.pathname.startsWith("/xk/runtime/dexx-settings/")||url.pathname==="/xk/runtime/dexx-eruda-appearance.js")){event.respondWith(X.serveRuntimeAsset(request));return;}
+ if(url.origin===self.location.origin&&url.searchParams.has("__xk_vsw_worker")){
+  event.respondWith((async()=>{
+   const clean=new URL(request.url);clean.searchParams.delete("__xk_vsw_worker");
+   const session=await X.getSessionForEvent(event);
+   if(!session)return fetch(request);
+   const cleanRequest=new Request(clean.href,request);
+   return X.fetchTarget(cleanRequest,session.target,session,event);
+  })());
+  return;
+ }
  if(url.origin!==self.location.origin){
   event.respondWith((async()=>{const virtual=await X.dispatchVirtualServiceWorker(request,request.url,event);return virtual||fetch(request)})());
   return;
@@ -34,11 +44,12 @@ self.addEventListener("fetch",event=>{
    if(internal){
     if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
     await X.bindSession(event,internal.session);
+    const clean=legacyCleanPath(internal);
     if(isLocalAsset(new URL(internal.target).pathname)){
-     const directRequest=new Request(internal.target,request);
-     return X.fetchTarget(directRequest,internal.target,internal.session,event);
+     const redirectUrl=new URL(clean,self.location.origin);redirectUrl.searchParams.set("__xk_vsw_worker","1");
+     return Response.redirect(redirectUrl.href,302);
     }
-    return Response.redirect(legacyCleanPath(internal),302);
+    return Response.redirect(clean,302);
    }
    let route;try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestDetails:requestDetails(request)});}
    if(route){
