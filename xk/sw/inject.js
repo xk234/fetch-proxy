@@ -29,10 +29,11 @@
    const targetMeta='<meta name="xk-proxy-target" content="'+String(target).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'">';
    const policyMetadata=policies.map(p=>'<meta name="xk-upstream-csp" data-policy-type="'+p.kind+'" content="'+p.content.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'">').join("\n");
    const settingsCss='<link rel="stylesheet" data-xk-dexx-settings href="/xk/runtime/dexx-settings.css">';
+   const settingsModules=['window','site-data','proxy-info'].map(name=>'<script defer data-xk-dexx-settings-module="' + name + '" src="/xk/runtime/dexx-settings/modules/' + name + '.js"></script>').join("\n");
    const settingsScript='<script defer data-xk-dexx-settings src="/xk/runtime/dexx-settings.js"></script>';
    const script='<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js"></script>';
    const controls='<script defer data-xk-proxy-eruda-controls="1" src="/js/eruda-controls.js"></script>';
-   const payload=marker+targetMeta+policyMetadata+"\n"+settingsCss+"\n"+settingsScript+"\n"+script+"\n"+controls;
+   const payload=marker+targetMeta+policyMetadata+"\n"+settingsCss+"\n"+settingsModules+"\n"+settingsScript+"\n"+script+"\n"+controls;
    if(/<\/body\s*>/i.test(clean))clean=clean.replace(/<\/body\s*>/i,payload+"\n</body>");
    else if(/<\/html\s*>/i.test(clean))clean=clean.replace(/<\/html\s*>/i,payload+"\n</html>");
    else clean+=payload;
