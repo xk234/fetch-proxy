@@ -2,7 +2,7 @@
 (() => {
  "use strict";
  const q=new URL(self.location.href).searchParams;
- const target=q.get("target"),script=q.get("script"),scope=q.get("scope"),session=q.get("session")||"virtual";
+ const target=q.get("target"),script=q.get("script"),proxyScript=q.get("proxyScript"),scope=q.get("scope"),session=q.get("session")||"virtual",type=q.get("type")||"classic";
  if(!target||!script||!scope){postMessage({type:"worker-error",error:"Missing virtual Service Worker metadata"});return}
  self.__XK_WORKER_TARGET__=target;self.__XK_WORKER_SESSION__=session;self.__XK_WORKER_SCRIPT__=script;
  const listeners=new Map(),nativeAdd=self.addEventListener.bind(self);
@@ -32,6 +32,10 @@
   if(d.type==="message"){try{const e=new MessageEvent("message",{data:d.data,origin:d.origin||"",ports:[]});await dispatch("message",e)}catch(e){postMessage({type:"worker-error",error:String(e?.message||e)})}}
  });
  try{Object.defineProperty(self,"location",{configurable:true,get:()=>new URL(script)})}catch(_){}
- try{importScripts("/xk/runtime/worker.js");importScripts(script);postMessage({type:"ready"})}
- catch(e){postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)})}
+ if(type==="module"){
+  import("/xk/runtime/worker.js").then(()=>import(proxyScript)).then(()=>postMessage({type:"ready"})).catch(e=>postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)}));
+ }else{
+  try{importScripts("/xk/runtime/worker.js");importScripts(script);postMessage({type:"ready"})}
+  catch(e){postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)})}
+ }
 })();
