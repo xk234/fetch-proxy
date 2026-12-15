@@ -5,9 +5,10 @@
   const methods = ["log","info","warn","error","debug","trace","dir","dirxml","table","assert","group","groupCollapsed","groupEnd","count","countReset","time","timeEnd","timeLog","clear"];
   const originals = {};
   const captureWrappers = {};
-  const queue = [];
+  // Keep only a small, bounded startup buffer. Console arguments can contain\n  // huge DOM trees, proxied objects, or cyclic graphs; retaining them all while\n  // Eruda loads can pin substantial parts of the page in memory.\n  const queue = [];
+  const MAX_EARLY_LOGS = 100;
   let active = true;
-  const push = (level, args) => { if (active) try { queue.push({ level, args: Array.from(args || []), time: Date.now() }); } catch (_) {} };
+  const push = (level, args) => {\n    if (!active) return;\n    try {\n      const safeArgs = Array.from(args || []).slice(0, 8);\n      if (queue.length >= MAX_EARLY_LOGS) queue.shift();\n      queue.push({ level, args: safeArgs, time: Date.now() });\n    } catch (_) {}\n  };
   methods.forEach((name) => {
     try {
       const original = consoleObject[name];
@@ -242,7 +243,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.2").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.3").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
@@ -981,7 +982,7 @@ function installPenguinEruda(doc, openPanel = false) {
               asyncRender: true, jsExecution: true, catchGlobalErr: true,
               overrideConsole: true, displayIfErr: false, displayExtraInfo: true,
               displayUnenumerable: true, displayGetterVal: true,
-              lazyEvaluation: true, maxLogNum: "infinite"
+              lazyEvaluation: true, maxLogNum: 300
             };
             Object.keys(consoleDefaults).forEach((key) => consoleTool.config.set(key, consoleDefaults[key]));
           }
