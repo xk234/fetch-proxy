@@ -107,7 +107,7 @@
     }catch(_){}
   }
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.0";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.1";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
