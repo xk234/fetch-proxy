@@ -26,70 +26,21 @@
   rootHost.dataset.dexxOwned = "settings-host";
   const shadow = rootHost.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
-  style.textContent = `
-    :host{all:initial;color-scheme:dark}
-    .f5{position:fixed;z-index:2147483645;max-width:min(440px,calc(100vw - 24px));max-height:40vh;overflow:auto;padding:9px 12px;border:1px solid #ff526855;border-radius:9px;background:rgba(7,11,18,.92);color:#d9e2ef;font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px #0008;touch-action:none;user-select:none;cursor:grab}
-    .f5:active{cursor:grabbing}
-    .f5[hidden]{display:none}
-  `;
+  style.textContent = `:host{all:initial;color-scheme:dark}.f5{position:fixed;z-index:2147483645;overflow:auto;white-space:pre-wrap;touch-action:none;user-select:none;cursor:grab;box-sizing:border-box}.f5:active{cursor:grabbing}.f5[hidden]{display:none}`;
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
   shadow.append(style,f5);
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded",mount,{once:true});
-  const readPos = key => { try { return JSON.parse(localStorage.getItem(key)||"null"); } catch (_) { return null; } };
-  const writePos = (key,x,y) => { try { localStorage.setItem(key,JSON.stringify({x,y})); } catch (_) {} };
-  const clamp = (x,y,node) => { const r=node.getBoundingClientRect(); return {x:Math.max(0,Math.min(innerWidth-r.width,x)),y:Math.max(0,Math.min(innerHeight-r.height,y))}; };
-  function position(node,key,defaultPos) {
-    const saved=readPos(key),x=Number.isFinite(saved?.x)?saved.x:defaultPos.x,y=Number.isFinite(saved?.y)?saved.y:defaultPos.y;
-    const p=clamp(x,y,node);Object.assign(node.style,{left:p.x+"px",top:p.y+"px",right:"auto",bottom:"auto"});
-    if(saved&&(p.x!==saved.x||p.y!==saved.y))writePos(key,p.x,p.y);
-  }
-  function drag(node,key,onClick) {
-    let state=null;
-    node.addEventListener("pointerdown",e=>{if(e.button!==0||!e.isPrimary)return;const r=node.getBoundingClientRect();state={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:r.left,y:r.top,moved:false};try{node.setPointerCapture(e.pointerId)}catch(_){}});
-    node.addEventListener("pointermove",e=>{if(!state||state.id!==e.pointerId)return;const dx=e.clientX-state.sx,dy=e.clientY-state.sy;if(!state.moved&&Math.hypot(dx,dy)<5)return;state.moved=true;e.preventDefault();const p=clamp(state.x+dx,state.y+dy,node);Object.assign(node.style,{left:p.x+"px",top:p.y+"px",right:"auto",bottom:"auto"});writePos(key,p.x,p.y)});
-    const end=e=>{if(!state||state.id!==e.pointerId)return;const moved=state.moved;state=null;try{node.releasePointerCapture(e.pointerId)}catch(_){}if(!moved&&onClick)onClick();else{e.preventDefault();e.stopPropagation()}};
-    node.addEventListener("pointerup",end);node.addEventListener("pointercancel",end);
-  }
-  const openDexXTab = () => { try { window.eruda?.show?.("DexX"); } catch (_) { try { window.eruda?.show?.(); } catch (_) {} } };
-  const applyStyle = settings => {
-    const s=settings||{};
-    const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
-    document.documentElement.style.filter=(brightness!==100||contrast!==100||saturation!==100)?"brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)":"";
-    document.documentElement.style.zoom=zoom===100?"":zoom+"%";
-    document.documentElement.dataset.dexxGraphicsProfile=s.graphics||"auto";
-    if(document.body)document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"";
-    document.documentElement.lang=effectiveLanguage(s);
-    if(s.region){document.documentElement.dataset.dexxRegion=s.region;document.documentElement.setAttribute("data-n3xn-region",s.region)}
-    document.documentElement.setAttribute("data-n3xn-device-profile",s.deviceProfile||"auto");
-    renderF5(s);
-    applyIdentity(s);
-    applyDevice(s);
-    applyWebRTC(s.webrtc!=="block");
-  };
-  let activeSettings={};
-  let fpsValue=0,frames=0,lastFps=performance.now(),fpsRaf=0;
-  function tick(){if(!activeSettings.fps){fpsRaf=0;return}frames++;const now=performance.now();if(now-lastFps>=1000){fpsValue=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;renderF5(activeSettings)}fpsRaf=requestAnimationFrame(tick)}
-  function renderF5(s) {
-    activeSettings=s||{};
-    const enabled=!!(s.extraInfo||s.fps);f5.hidden=!enabled;if(s.fps&&!fpsRaf){frames=0;lastFps=performance.now();fpsRaf=requestAnimationFrame(tick)}else if(!s.fps&&fpsRaf){cancelAnimationFrame(fpsRaf);fpsRaf=0}if(!enabled)return;
-    const lines=[];
-    if(s.extraInfo){
-      lines.push("F5 · DEXX PAGE INFO");
-      if(s.f5Title!==false)lines.push("TITLE "+(document.title||"(untitled)"));
-      if(s.f5Location!==false)lines.push("UNPROXIED LOCATION "+DISPLAY_TARGET);
-      if(s.f5Viewport!==false)lines.push("VIEWPORT "+document.documentElement.clientWidth+" × "+document.documentElement.clientHeight);
-      if(s.f5Network!==false){const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;const detail=connection?[connection.effectiveType||"unknown",connection.downlink?connection.downlink+" Mbps":"",connection.rtt?connection.rtt+" ms RTT":""].filter(Boolean).join(" · "):"connection info unavailable";lines.push("NETWORK "+(navigator.onLine?"online":"offline")+" · "+detail)}
-      lines.push("LANG / REGION "+(s.language||"auto")+" · "+(s.region||"US"),"WEBRTC "+String(s.webrtc||"block").toUpperCase()+" · CLOAK "+(s.cloak?"ON":"OFF"));
-    }
-    if(s.fps)lines.push("FPS "+fpsValue);
-    f5.textContent=lines.join("\n");
-    const dock=s.dock||"bottom";
-    const rect=f5.getBoundingClientRect();
-    const coords=dock==="top"?{x:12,y:12}:dock==="left"?{x:12,y:innerHeight-rect.height-12}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12}:{x:12,y:innerHeight-rect.height-12};
-    position(f5,F5_KEY,coords);
-  }
-  drag(f5,F5_KEY,null);
+  let f5Overlay=null,cursorController=null;
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.8.0").then(({createF5Overlay})=>{
+    f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
+    f5Overlay.apply(activeSettings);
+  }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
+  import("/xk/runtime/dexx-cursor.js?v=4.8.0").then(({createDexXCursor})=>{
+    cursorController=createDexXCursor({win:window,doc:document});
+    cursorController.apply(activeSettings.cursor||{});
+  }).catch(error=>console.warn("[DexX Cursor] Cursor module failed:",error));
+  const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{})};
   let lastPageTitle=document.title,lastAppliedTitle="";
   function applyIdentity(settings) {
     const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};
@@ -140,7 +91,7 @@
     }catch(_){}
   }
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.7.1";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.8.0";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
@@ -160,7 +111,7 @@
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
     if(data.action==="capture-keybind"){appRoot?.dispatchEvent(new CustomEvent("N3XN_DEXX_SETTINGS_CAPTURE",{detail:{action:data.keyAction}}));return}
-    if(data.action==="reset-position"){localStorage.removeItem(F5_KEY);applyStyle(activeSettings);return}
+    if(data.action==="reset-position"){localStorage.removeItem(F5_KEY);f5Overlay?.resetPosition();applyStyle(activeSettings);return}
     if(data.action==="warm-monaco"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_WARM_ALL"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
     if(data.action==="monaco-status"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_STATUS"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
     if(data.action==="ready"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};if(data.settings)applySettings(data.settings)}
