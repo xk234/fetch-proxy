@@ -1,4 +1,4 @@
-/* Root-scope registration diagnostics and message protocol. */
+/* Root-scope registration diagnostics and window-settings message protocol. */
 (() => {
   const X = self.XKSW;
   X.claimClients = async () => {
@@ -8,9 +8,18 @@
       try { client.postMessage({ type: "XK_SW_ACTIVE", version: X.VERSION, scope: self.registration.scope }); } catch (_) {}
     }
   };
+  X.getActiveWindowSettings = async event => {
+    const clientId = event?.clientId || event?.resultingClientId || "";
+    return clientId ? X.getWindowSettings(clientId) : null;
+  };
   X.handleMessage = event => {
     const data = event.data || {};
-    if (data.type === "XK_CLEAR_STICKY_TARGET") {
+    if (data.type === "N3XN_DEXX_WINDOW_SETTINGS") {
+      const clientId = event.source?.id || "";
+      if (clientId && data.scope === "window") {
+        event.waitUntil(X.setWindowSettings(clientId, data));
+      }
+    } else if (data.type === "XK_CLEAR_STICKY_TARGET") {
       event.waitUntil(X.clearStickyTarget().then(() => {
         event.ports[0]?.postMessage({ ok: true, version: X.VERSION });
       }));
