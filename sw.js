@@ -20,7 +20,11 @@ self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}
  if(url.origin===self.location.origin&&(url.pathname.startsWith("/eruda/")||url.pathname.startsWith("/eruda-plugins/")||url.pathname==="/js/penguin-eruda.js"||url.pathname==="/xk/runtime/service-workers.js"||url.pathname==="/xk/runtime/service-worker-worker.js"||url.pathname==="/xk/runtime/worker.js"||url.pathname.startsWith("/xk/runtime/dexx-")||url.pathname.startsWith("/xk/runtime/dexx-settings/")||url.pathname==="/xk/runtime/dexx-eruda-appearance.js")){event.respondWith(X.serveRuntimeAsset(request));return;}
- if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
+ if(url.origin!==self.location.origin){
+  event.respondWith((async()=>{const virtual=await X.dispatchVirtualServiceWorker(request,request.url,event);return virtual||fetch(request)})());
+  return;
+ }
+ if(isLocalAsset(url.pathname)&&url.pathname!=="/")return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
   try{
