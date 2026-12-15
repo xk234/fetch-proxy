@@ -60,7 +60,9 @@
  };
  const unregister=async scope=>{const r=regs.get(scope);if(!r)return false;for(const w of [r.installing,r.waiting,r.active])w?.terminate();regs.delete(scope);save();syncController();return true};
  const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,installed:false,activated:false,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
+ let restorePromise=Promise.resolve();
  const register=async(scriptURL,options={})=>{
+  await restorePromise;
   const script=asTarget(scriptURL,target.href);if(new URL(script).origin!==target.origin)throw new DOMException("Cross-origin Service Worker script rejected.","SecurityError");
   const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
   if(options.type&&options.type!=="classic"&&options.type!=="module")throw new TypeError("Invalid Service Worker type.");
@@ -89,11 +91,12 @@
   }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}
  });
  const restore=async()=>{for(const rec of load()){if(!rec?.target||new URL(rec.target).origin!==target.origin||new URL(".",rec.target).pathname!==base||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController();announceProxyClient()};
- const ready=restore().then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
+ restorePromise=restore();
+ const ready=restorePromise.then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
  const define=(name,value)=>{try{Object.defineProperty(container,name,{configurable:true,value})}catch(e){console.warn("[DexX SW] API shim unavailable:",name,e)}};
  define("register",register);
- define("getRegistration",async url=>[...regs.values()].filter(r=>matches(r.scope,asTarget(url||current(),current()))).sort((a,b)=>b.scope.length-a.scope.length)[0]);
- define("getRegistrations",async()=>[...regs.values()]);
+ define("getRegistration",async url=>{await restorePromise;return [...regs.values()].filter(r=>matches(r.scope,asTarget(url||current(),current()))).sort((a,b)=>b.scope.length-a.scope.length)[0]});
+ define("getRegistrations",async()=>{await restorePromise;return [...regs.values()]});
  define("ready",ready);
  try{Object.defineProperty(container,"controller",{configurable:true,get:()=>matching()?.active||null})}catch(_){}
  try{
