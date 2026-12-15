@@ -208,11 +208,13 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const setMode = (next) => {
       mode = next;
       codeSurface().classList.toggle("ep-hidden", next !== "code");
-      visual.classList.toggle("ep-hidden", next !== "visual");\n      storageHost.classList.toggle("ep-hidden", next !== "storage");
+      visual.classList.toggle("ep-hidden", next !== "visual");
+      storageHost.classList.toggle("ep-hidden", next !== "storage");
       $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
-      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }\n      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.13").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
+      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
+      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.13").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
       else if (editor) editor.layout();
     };
     let selectedNode = null;
