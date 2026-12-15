@@ -6,7 +6,7 @@
 export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=()=>{},isProtected=()=>false}={}){
  if(!visual)throw new TypeError("Visual editor requires a visual surface");
  const doc=visual.ownerDocument,root=visual.getRootNode?.();
- let selected=null,hovered=null,drawMode=false,drawColor="#39ff14",drawWidth=4,drawing=null,drag=null;
+ let selected=null,hovered=null,drawMode=false,drawColor="#39ff14",drawWidth=4,drawing=null,drag=null,suppressClick=false;
  let history=[],index=-1,historyBytes=0,inputTimer=0,destroyed=false;
  const MAX_STATES=40,MAX_BYTES=10*1024*1024;
  const accent=()=>{try{return win.getComputedStyle(visual).getPropertyValue("--n3xn-eruda-accent").trim()||"#39ff14"}catch(_){return"#39ff14"}};
@@ -44,7 +44,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   const next=safeTarget(elementAt(e.clientX,e.clientY));if(next!==hovered){hovered=next;paintMarks()}
  }
  function finishDrag(){if(!drag)return;const changed=drag.started;drag.node.removeAttribute("data-ep-dragging");drag=null;if(changed)commit("Reorder elements")}
- function onPointerUp(e){if(drawing){const d=drawing;drawing=null;d.canvas.releasePointerCapture?.(e.pointerId);const overlay=doc.createElement("img");overlay.alt="";overlay.src=d.canvas.toDataURL("image/png");overlay.dataset.epDrawingLayer="1";overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;max-width:none";d.wrapper.appendChild(overlay);d.canvas.remove();commit("Image annotation");onStatus("Image drawing saved as an editable transparent overlay.");return}finishDrag()}
+ function onPointerUp(e){if(drawing){const d=drawing;drawing=null;d.canvas.releasePointerCapture?.(e.pointerId);suppressClick=true;const overlay=doc.createElement("img");overlay.alt="";overlay.src=d.canvas.toDataURL("image/png");overlay.dataset.epDrawingLayer="1";overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;max-width:none";d.wrapper.appendChild(overlay);d.canvas.remove();commit("Image annotation");onStatus("Image drawing saved as an editable transparent overlay.");return}finishDrag()}
  function startDrawing(image,e){
   if(!image||image.localName!=="img")return false;
   let wrapper=image.parentElement?.matches("[data-ep-drawing-wrapper]")?image.parentElement:null;
@@ -58,7 +58,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   drawing={canvas,ctx,wrapper,scaleX:canvas.width/p.width,scaleY:canvas.height/p.height};canvas.setPointerCapture?.(e.pointerId);return true;
  }
  const onClick=e=>{
-  if(drawMode){const target=safeTarget(e.target);if(target?.localName==="img"){e.preventDefault();e.stopPropagation();if(!startDrawing(target,e))onStatus("Could not start drawing on that image.");return}}
+  if(drawMode){const target=safeTarget(e.target);if(target?.localName==="img"){e.preventDefault();e.stopPropagation();if(!startDrawing(target,e))onStatus("Could not start drawing on that image.");else suppressClick=true;return}}
   if(e.altKey){const target=safeTarget(e.target);if(target){e.preventDefault();e.stopPropagation();select(target);removeSelected()}return}
   const target=safeTarget(e.target);if(target){select(target);if(!editable())e.preventDefault()}
  };
