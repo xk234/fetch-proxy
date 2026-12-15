@@ -12,7 +12,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  const accent=()=>{try{return win.getComputedStyle(visual).getPropertyValue("--n3xn-eruda-accent").trim()||"#39ff14"}catch(_){return"#39ff14"}};
  const blend=()=>{const a=accent();return "color-mix(in srgb, "+a+" 18%, transparent)"};
  const eligible=node=>!!node&&node.nodeType===1&&node!==visual&&visual.contains(node)&&!isProtected(node)&&!node.matches("[data-ep-overlay],[data-ep-drawing-layer],.ep-ui");
- const elementAt=(x,y)=>{let n=null;try{n=root?.elementFromPoint?.(x,y)||doc.elementFromPoint(x,y)}catch(_){}if(n&&n.nodeType!==1)n=n.parentElement;return n?.closest?.("*")||null};
+ const elementAt=(x,y)=>{let n=null;try{n=root?.elementFromPoint?.(x,y)||doc.elementFromPoint(x,y)}catch(_){}if(n&&n.nodeType!==1)n=n.parentElement;if(n&&visual.contains(n))return n;let best=null,bestArea=Infinity;for(const candidate of visual.querySelectorAll("*")){if(!eligible(candidate))continue;const r=candidate.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const area=Math.max(1,r.width*r.height);if(area<bestArea){best=candidate;bestArea=area}}}return best};
  const clearMark=(node,attr)=>{if(!node)return;const old=node.getAttribute(attr);if(old!==null){if(old==="")node.removeAttribute(attr);else node.setAttribute(attr,old)}};
  function paintMarks(){
   visual.querySelectorAll("[data-ep-hover],[data-ep-selected]").forEach(n=>{n.removeAttribute("data-ep-hover");n.removeAttribute("data-ep-selected")});
@@ -68,7 +68,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&e.key.toLowerCase()==="z"){e.preventDefault();e.stopPropagation();if(e.shiftKey)redo();else undo();return}
   if((e.altKey&&e.key.toLowerCase()==="r")||(e.getModifierState?.("Fn")&&e.key.toLowerCase()==="r")){e.preventDefault();e.stopPropagation();redo();return}
-  if((e.key==="Backspace"||e.key==="Delete")&&!editable()&&selectedElement()){e.preventDefault();e.stopPropagation();removeSelected()}
+  if(((e.altKey&&(e.key==="Backspace"||e.key==="Delete"))||(!editable()&&(e.key==="Backspace"||e.key==="Delete")))&&selectedElement()){e.preventDefault();e.stopPropagation();removeSelected()}
  };
  const onPointerDown=e=>{
   if(e.button!==0)return;
