@@ -132,7 +132,7 @@
   const port=event.ports?.[0];if(!port)return;
   const reg=matching();if(!reg?.active){port.postMessage({handled:false});return}
   try{
-   const r=d.request,req=new Request(r.url,{method:r.method,headers:r.headers,body:r.body||undefined,mode:"cors",redirect:r.redirect||"follow",cache:r.cache||"default"});
+   const r=d.request,req=new Request(r.url,{method:r.method,headers:r.headers,body:r.body||undefined,mode:"cors",credentials:r.credentials||"omit",redirect:r.redirect||"follow",cache:r.cache||"default",referrer:r.referrer||"about:client",referrerPolicy:r.referrerPolicy||"",integrity:r.integrity||"",keepalive:!!r.keepalive});try{Object.defineProperty(req,"mode",{configurable:true,value:r.mode||"cors"});Object.defineProperty(req,"destination",{configurable:true,value:r.destination||""})}catch(_){}
    const response=await workerFetch(reg,req);if(!response){port.postMessage({handled:false});return}
    const body=await response.arrayBuffer();
    port.postMessage({handled:true,status:response.status,statusText:response.statusText,headers:[...response.headers],body},[body]);
