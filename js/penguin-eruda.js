@@ -247,7 +247,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.29").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.30").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
