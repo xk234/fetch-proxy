@@ -9,12 +9,17 @@
   // huge DOM trees, proxied objects, or cyclic graphs; retaining them all while
   // Eruda loads can pin substantial parts of the page in memory.
   const queue = [];
-  const MAX_EARLY_LOGS = 100;
+  let MAX_EARLY_LOGS = 100;
+  let MAX_EARLY_ARGS = 8;
+  try {
+    MAX_EARLY_LOGS = Math.max(50, Math.min(1000, Number(win.localStorage.getItem("n3xn_eruda_diagnostic_limit")) || 100));
+    MAX_EARLY_ARGS = Math.max(4, Math.min(32, Number(win.localStorage.getItem("n3xn_eruda_diagnostic_args")) || 8));
+  } catch (_) {}
   let active = true;
   const push = (level, args) => {
     if (!active) return;
     try {
-      const safeArgs = Array.from(args || []).slice(0, 8);
+      const safeArgs = Array.from(args || []).slice(0, MAX_EARLY_ARGS);
       if (queue.length >= MAX_EARLY_LOGS) queue.shift();
       queue.push({ level, args: safeArgs, time: Date.now() });
     } catch (_) {}
