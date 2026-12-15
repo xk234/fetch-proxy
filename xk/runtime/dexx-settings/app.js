@@ -57,6 +57,7 @@ export function mountDexXSettings(root,bridge={}) {
   const modules=[["window","Window Settings",renderWindow],["identity","Identity & Keybinds",renderIdentity],["site","Site Data",renderSiteData],["proxy","Proxy Info",renderProxyInfo],["offline","Offline & Monaco",renderOffline]];
   function render(id){active=id;const page=el("div",{class:"module"});content.replaceChildren(page);const mod=modules.find(x=>x[0]===id);if(mod)try{mod[2](page,ctx)}catch(error){page.append(el("pre",{class:"danger"},error.message||error))}for(const tab of tabs.children)tab.setAttribute("aria-selected",String(tab.dataset.id===id))}
   for(const[id,label]of modules){const tab=button(label);tab.dataset.id=id;tab.setAttribute("aria-selected","false");tab.addEventListener("click",()=>render(id));tabs.append(tab)}
+  close.hidden=bridge.hideClose===true;
   close.addEventListener("click",()=>post({action:"close"}));
   const onKeydown=event=>{if(!captureAction)return;event.preventDefault();event.stopImmediatePropagation();if(event.key==="Escape"){captureAction=null;render("identity");return}if(["Shift","Control","Alt","Meta"].includes(event.key))return;keybinds[captureAction]={code:event.code,ctrl:event.ctrlKey,alt:event.altKey,shift:event.shiftKey,meta:event.metaKey};captureAction=null;ctx.saveKeybinds();render("identity")};
   const onWindowMessage=event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")win.dispatchEvent(new win.CustomEvent("dexx-monaco-progress",{detail:event.data}))};
