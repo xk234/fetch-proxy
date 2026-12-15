@@ -77,9 +77,11 @@
     applyWebRTC(s.webrtc!=="block");
   };
   let activeSettings={};
+  let fpsValue=0,frames=0,lastFps=performance.now(),fpsRaf=0;
+  function tick(){if(!activeSettings.fps){fpsRaf=0;return}frames++;const now=performance.now();if(now-lastFps>=1000){fpsValue=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;renderF5(activeSettings)}fpsRaf=requestAnimationFrame(tick)}
   function renderF5(s) {
     activeSettings=s||{};
-    const enabled=!!(s.extraInfo||s.fps);f5.hidden=!enabled;if(!enabled)return;
+    const enabled=!!(s.extraInfo||s.fps);f5.hidden=!enabled;if(s.fps&&!fpsRaf){frames=0;lastFps=performance.now();fpsRaf=requestAnimationFrame(tick)}else if(!s.fps&&fpsRaf){cancelAnimationFrame(fpsRaf);fpsRaf=0}if(!enabled)return;
     const lines=["F5 · DEXX PAGE INFO"];
     if(s.f5Title!==false)lines.push("TITLE "+(document.title||"(untitled)"));
     if(s.f5Location!==false)lines.push("DESTINATION "+TARGET);
@@ -95,9 +97,6 @@
     }
   }
   drag(f5,F5_KEY,null);
-  let fpsValue=0,frames=0,lastFps=performance.now();
-  function tick(){frames++;const now=performance.now();if(now-lastFps>=1000){fpsValue=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;if(activeSettings.fps)renderF5(activeSettings)}requestAnimationFrame(tick)}
-  requestAnimationFrame(tick);
   let lastPageTitle=document.title,lastAppliedTitle="";
   function applyIdentity(settings) {
     const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};
