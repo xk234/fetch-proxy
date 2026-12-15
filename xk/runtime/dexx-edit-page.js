@@ -303,13 +303,29 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       while(cursor){const next=cursor.nextSibling;if(!isProtected(cursor))cursor.remove();cursor=next}
       return true;
     };
-    const executeNewScripts = parsedBody => {\n      const scripts=Array.from(parsedBody?.querySelectorAll?.("script")||[]);\n      for(const source of scripts){\n        const signature=(source.src||"")+"\\n"+(source.textContent||"")+"\\n"+(source.type||"");\n        const exists=Array.from(doc.scripts).some(current=>(current.src||"")+"\\n"+(current.textContent||"")+"\\n"+(current.type||"")===signature);\n        if(exists)continue;\n        const script=doc.createElement("script");\n        for(const attr of Array.from(source.attributes))if(!["src","async","defer"].includes(attr.name))script.setAttribute(attr.name,attr.value);\n        if(source.src){script.src=source.src;script.async=false;}else script.textContent=source.textContent+"\\n//# sourceURL=dexx-edit-page-added.js";\n        (doc.head||doc.documentElement).appendChild(script);\n      }\n    };\n    const applyParsedBody = parsedBody => {
+    const executeNewScripts = parsedBody => {
+      const scripts = Array.from(parsedBody?.querySelectorAll?.("script") || []);
+      const signature = node => [node.getAttribute("src") || "", node.type || "", node.textContent || ""].join("\\n");
+      const existing = new Set(Array.from(doc.scripts, signature));
+      for (const source of scripts) {
+        const key = signature(source);
+        if (existing.has(key)) continue;
+        existing.add(key);
+        const script = doc.createElement("script");
+        for (const attr of Array.from(source.attributes)) script.setAttribute(attr.name, attr.value);
+        if (source.hasAttribute("src")) { script.src = source.getAttribute("src"); script.async = false; }
+        else script.textContent = source.textContent + "\\n//# sourceURL=dexx-edit-page-added.js";
+        (doc.head || doc.documentElement).appendChild(script);
+      }
+    };
+    const applyParsedBody = parsedBody => {
       if(parsedBody)cleanPreviewMetadata(parsedBody);
       if (!doc.body) throw new Error("The current page has no body element.");
       if (!parsedBody) throw new Error("The edited HTML has no body element.");
       cleanBlocksiTree(parsedBody);
       patchNode(doc.body, parsedBody, true);
       cleanBlocksiTree(doc.body);
+      executeNewScripts(parsedBody);
     };
     const applyCode = () => {
       if (!editor) {
