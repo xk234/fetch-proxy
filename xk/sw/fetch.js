@@ -23,8 +23,9 @@
    const answer=await result;
    if(!answer.handled)return null;
    if(answer.error)throw new TypeError(answer.error);
-   if(!answer.body||![...Array(599).keys()].some(n=>n+200===answer.status))return null;
-   return new Response(answer.body,{status:answer.status,statusText:answer.statusText,headers:answer.headers||[]});
+   if(!Number.isInteger(answer.status)||answer.status<200||answer.status>599)return null;
+   const noBody=[204,205,304].includes(answer.status);
+   return new Response(noBody?null:answer.body,{status:answer.status,statusText:answer.statusText,headers:answer.headers||[]});
   }catch(error){console.warn("[DexX SW] Virtual fetch dispatch failed; using network:",error);return null}
  };
  X.fetchTarget=async(request,target,session,event)=>{
