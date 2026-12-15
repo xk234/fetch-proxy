@@ -136,9 +136,9 @@
   }
   const identityObserver=new MutationObserver(()=>{const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};const override=activeSettings.titleOverride||identity.title||"";if(override&&document.title!==override&&document.title!==lastAppliedTitle)lastPageTitle=document.title;applyIdentity(activeSettings)});
   identityObserver.observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href","rel"]});
-  const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia};
+  const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia,getDisplayMedia:navigator.mediaDevices?.getDisplayMedia,legacy:navigator.getUserMedia};
   function applyWebRTC(allow) {
-    try{if(allow){if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});if(originalRtc.getUserMedia&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia}
+    try{if(allow){if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});if(originalRtc.getUserMedia&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia;if(originalRtc.getDisplayMedia&&navigator.mediaDevices)navigator.mediaDevices.getDisplayMedia=originalRtc.getDisplayMedia;if(originalRtc.legacy)navigator.getUserMedia=originalRtc.legacy}
     else{Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:undefined});Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:undefined});if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("WebRTC is disabled by DexX window settings.","NotAllowedError"))}}catch(_){}
   }
   const settingsFrames=new Set([frame]);
