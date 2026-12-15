@@ -43,7 +43,7 @@ export function installEditPageTool(win = window, doc = win.document) {
         <span class="ep-title">Edit Page</span>
         <button type="button" data-mode="code" aria-pressed="true">‹code› Code</button>
         <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button>
-        <button type="button" data-action="refresh">Refresh snapshot</button><button type="button" data-action="listeners">Track listeners: off</button><button type="button" data-action="blocksi">Blocksi cleanup: off</button><label>Console history <select data-log-limit><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option><option value="10000">10,000</option></select></label>
+        <button type="button" data-action="refresh">Refresh snapshot</button><button type="button" data-action="listeners">Track listeners: off</button><button type="button" data-action="blocksi">Blocksi cleanup: off</button><label>Startup logs <select data-diag-limit><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option></select></label><label>Args/log <select data-diag-args><option value="8">8</option><option value="16">16</option><option value="32">32</option></select></label><label>Console history <select data-log-limit><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option><option value="10000">10,000</option></select></label>
         <button type="button" data-action="export">Export HTML</button>
         <button type="button" data-action="undo">Undo</button>
         <button type="button" data-action="redo">Redo</button>
@@ -118,6 +118,21 @@ export function installEditPageTool(win = window, doc = win.document) {
       if (button) button.textContent = "Track listeners: " + (listenerTracking ? "on" : "off");
       setStatus(listenerTracking ? "Elements event-listener tracking enabled; page listener registration is now instrumented." : "Elements event-listener tracking disabled.");
     };
+    const diagLimit = $('[data-diag-limit]');
+    const diagArgs = $('[data-diag-args]');
+    try {
+      diagLimit.value = win.localStorage.getItem("n3xn_eruda_diagnostic_limit") || "100";
+      diagArgs.value = win.localStorage.getItem("n3xn_eruda_diagnostic_args") || "8";
+    } catch (_) {}
+    const saveDiagnostics = () => {
+      try {
+        win.localStorage.setItem("n3xn_eruda_diagnostic_limit", diagLimit.value);
+        win.localStorage.setItem("n3xn_eruda_diagnostic_args", diagArgs.value);
+      } catch (_) {}
+      setStatus("Startup diagnostic limits saved for the next page load.");
+    };
+    diagLimit.addEventListener("change", saveDiagnostics);
+    diagArgs.addEventListener("change", saveDiagnostics);
     const historySelect = $('[data-log-limit]');
     try { historySelect.value = win.localStorage.getItem("n3xn_eruda_log_limit") || "300"; } catch (_) {}
     historySelect.addEventListener("change", () => {
