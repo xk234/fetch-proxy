@@ -896,7 +896,7 @@ function installPenguinEruda(doc, openPanel = false) {
             const host = $el && typeof $el.get === "function" ? $el.get(0) :
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
             if (!host) throw new Error("Eruda did not provide a DexX tool container.");
-            host.style.cssText = "height:100%;width:100%;overflow:auto;box-sizing:border-box;padding:12px;";
+            host.style.cssText = "display:flex!important;flex:1 1 auto!important;flex-direction:column!important;height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important;padding:0!important;margin:0!important;";
             const mounted = settings.mountInto(host);
             if (!mounted) {
               host.textContent = "DexX settings could not mount. Check the proxied page console for [DexX Eruda] diagnostics.";
@@ -968,8 +968,7 @@ function installPenguinEruda(doc, openPanel = false) {
           }
           installN3xnErudaEnhancements(win, doc);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
-          // Deliberately do NOT call eruda.show(): the floating entry button
-          // is the only control that should open the panel.
+          // Keep Eruda closed until its own launcher or the DexX shortcut opens it.
           installMonacoInConsole();
           installMonacoInSources();
           win.__penguinErudaInitialized = true;
@@ -1018,7 +1017,7 @@ function installPenguinEruda(doc, openPanel = false) {
           try {
             const storage = assetWindow.caches || win.caches;
             if (storage && typeof storage.open === "function") {
-              const cache = await storage.open("n3xn-local-vendor-v5");
+              const cache = await storage.open("dexx-monaco-package-0.52.0");
               const cached = await cache.match(assetUrl);
               if (cached && cached.ok) {
                 const type = (cached.headers.get("content-type") || "").toLowerCase();
