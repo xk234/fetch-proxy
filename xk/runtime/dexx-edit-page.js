@@ -364,7 +364,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
-        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;try{eruda.show("edit-page")}catch(_){}setStatus("On-page editor closed. Changes were applied live.")}}); try{eruda.hide()}catch(_){} }
+        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;try{eruda.show()}catch(_){}setStatus("On-page editor closed. Changes were applied live.")}}); try{eruda.hide()}catch(_){} }
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
         else if (action === "toggle-drag") {const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.textContent="Drag: "+(enabled?"on":"off");visualEditor?.setDragEnabled(enabled)}
@@ -434,6 +434,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
     visualEditor=createVisualEditor({visual,win,onChange:(html,label)=>{setCode(html)},onStatus:setStatus,isProtected:node=>isProtected(node)});
     visualEditor.setDrawColor(drawColorInput.value);visualEditor.setDrawWidth(drawWidthInput.value);visualEditor.setHighlightEnabled(highlightToggle.checked);visualEditor.setHighlightStrength(highlightStrength.value);
+    setMode("visual");
     this.ensureMonaco = () => {
       if (editor || !loadMonaco || disposed) return;
       const currentValue = getCode();
