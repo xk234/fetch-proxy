@@ -75,6 +75,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     host.appendChild(root);
     this.root = root;
     const $ = (selector) => root.querySelector(selector);
+    const codeSurface = () => this.codeHost || code;
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status");
     let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false;
     let baseline = "", disposed = false;
@@ -206,7 +207,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     };
     const setMode = (next) => {
       mode = next;
-      code.classList.toggle("ep-hidden", next !== "code");
+      codeSurface().classList.toggle("ep-hidden", next !== "code");
       visual.classList.toggle("ep-hidden", next !== "visual");
       $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
