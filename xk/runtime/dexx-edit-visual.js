@@ -44,7 +44,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   const next=safeTarget(elementAt(e.clientX,e.clientY));if(next!==hovered){hovered=next;paintMarks()}
  }
  function finishDrag(){if(!drag)return;const changed=drag.started;drag.node.removeAttribute("data-ep-dragging");drag=null;if(changed)commit("Reorder elements")}
- function onPointerUp(e){if(drawing){const d=drawing;drawing=null;d.canvas.releasePointerCapture?.(e.pointerId);suppressClick=true;const overlay=doc.createElement("img");overlay.alt="";overlay.src=d.canvas.toDataURL("image/png");overlay.dataset.epDrawingLayer="1";overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;max-width:none";d.wrapper.appendChild(overlay);d.canvas.remove();commit("Image annotation");onStatus("Image drawing saved as an editable transparent overlay.");return}finishDrag()}
+ function onPointerUp(e){if(drawing){const d=drawing;drawing=null;d.canvas.releasePointerCapture?.(e.pointerId);suppressClick=e.type!=="pointercancel";const overlay=doc.createElement("img");overlay.alt="";overlay.src=d.canvas.toDataURL("image/png");overlay.dataset.epDrawingLayer="1";overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;max-width:none";d.wrapper.appendChild(overlay);d.canvas.remove();commit("Image annotation");onStatus("Image drawing saved as an editable transparent overlay.");return}finishDrag()}
  function startDrawing(image,e){
   if(!image||image.localName!=="img")return false;
   let wrapper=image.parentElement?.matches("[data-ep-drawing-wrapper]")?image.parentElement:null;
@@ -73,7 +73,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  const onPointerDown=e=>{
   if(e.button!==0)return;
   if(drawMode){const target=safeTarget(e.target);if(target?.localName==="img"){e.preventDefault();e.stopPropagation();if(startDrawing(target,e))suppressClick=true;else onStatus("Could not start drawing on that image.")}return;}
-  const node=selectedElement();if(!node||!node.contains(e.target)&&node!==e.target)return;
+  const node=selectedElement();if(editable()&&!e.altKey)return;if(!node||!node.contains(e.target)&&node!==e.target)return;
   drag={node,x:e.clientX,y:e.clientY,started:false};try{visual.setPointerCapture(e.pointerId)}catch(_){}node.setAttribute("data-ep-dragging","");
  };
  visual.addEventListener("pointermove",onPointerMove,true);visual.addEventListener("pointerdown",onPointerDown,true);visual.addEventListener("pointerup",onPointerUp,true);visual.addEventListener("pointercancel",onPointerUp,true);
