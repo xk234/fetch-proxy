@@ -67,7 +67,8 @@
       const coords=dock==="bottom-left"?{x:12,y:innerHeight-rect.height-12}:dock==="top-right"?{x:innerWidth-rect.width-12,y:64}:dock==="top-left"?{x:12,y:64}:dock==="left"?{x:12,y:innerHeight/2-rect.height/2}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight/2-rect.height/2}:{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12};
       position(button,D_KEY,coords);
     }
-    if(document.body){document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"auto";document.body.style.willChange=s.graphics==="performance"?"transform":"auto";document.body.style.contain=s.graphics==="performance"?"paint":"";document.body.style.transform=s.graphics==="quality"?"translateZ(0)":"";}
+    document.documentElement.dataset.dexxGraphicsProfile=s.graphics||"auto";
+    if(document.body)document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"";
     if(s.language&&s.language!=="auto")document.documentElement.lang=s.language;
     if(s.region)document.documentElement.dataset.dexxRegion=s.region;
     renderF5(s);
@@ -142,6 +143,7 @@
     else{Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:undefined});Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:undefined});if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("WebRTC is disabled by DexX window settings.","NotAllowedError"))}}catch(_){}
   }
   const settingsFrames=new Set([frame]);
+  const embeddedFrames=new Set();
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
     const origin=TARGET_ORIGIN;
@@ -155,7 +157,7 @@
   function onAppMessage(event) {
     if(!settingsFrames.has(event.source))return;
     const data=event.data;if(data?.type!=="N3XN_DEXX_SETTINGS_APP")return;
-    if(data.action==="close"){if(event.source===frame.contentWindow)panel.classList.remove("open");else try{event.source.frameElement.style.display="none"}catch(_){}return}
+    if(data.action==="close"){if(event.source===frame.contentWindow)panel.classList.remove("open");return}
     if(data.action==="apply"){applySettings(data.settings);return}
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
@@ -177,12 +179,12 @@
       break;
     }
   },true);
-  window.addEventListener("resize",()=>{position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});if(!f5.hidden)position(f5,F5_KEY,{x:12,y:innerHeight-100});});
+  window.addEventListener("resize",()=>{applyStyle(activeSettings);});
   window.addEventListener("online",()=>renderF5(activeSettings));window.addEventListener("offline",()=>renderF5(activeSettings));
   const api={
     open:()=>panel.classList.add("open"),close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,
-    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
-    unmount(){for(const child of shadow.querySelectorAll("iframe"))child.remove()}
+    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
+    unmount(){for(const child of embeddedFrames){try{settingsFrames.delete(child.contentWindow)}catch(_){}child.remove()}embeddedFrames.clear()}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
   mount();
