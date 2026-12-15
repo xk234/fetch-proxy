@@ -275,7 +275,9 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     root.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => command(button.dataset.command)));
     $("[data-format]").addEventListener("change", event => { if (event.target.value) command("formatBlock", event.target.value); event.target.value = ""; });
     code.addEventListener("input", () => setStatus("Unsaved code changes."));
+    code.addEventListener("blur", () => remember(getCode()));
     visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
+    visual.addEventListener("blur", () => remember(visual.innerHTML));
     visual.addEventListener("click", event => {
       if (!editable) return;
       const target = event.target.closest("*");
@@ -305,6 +307,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           lineNumbers:"on", renderLineHighlight:"line"
         });
         editor.onDidChangeModelContent(() => { setStatus("Unsaved code changes."); });
+        editor.onDidBlurEditorWidget(() => remember(editor.getValue()));
         this.layout = () => editor?.layout();
         setStatus("Monaco ready • HTML source editing enabled.");
       }).catch(error => setStatus("Monaco unavailable; native editor remains usable. " + (error.message || error)));
