@@ -29,7 +29,7 @@
   button.type = "button"; button.className = "dock"; button.textContent = "D";
   button.setAttribute("aria-label","Open DexX window settings"); button.title = "DexX settings · drag to reposition";
   const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("aria-label","DexX window settings");
-  const frame = document.createElement("iframe"); frame.title = "DexX isolated settings"; frame.loading = "eager"; frame.sandbox = "allow-scripts allow-same-origin"; frame.referrerPolicy = "no-referrer";
+  const frame = document.createElement("iframe"); frame.title = "DexX isolated settings"; frame.loading = "eager"; frame.setAttribute("sandbox","allow-scripts allow-same-origin"); frame.referrerPolicy = "no-referrer";
   frame.src = "/xk/runtime/dexx-settings/app.html?target=" + encodeURIComponent(TARGET);
   panel.append(frame);
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
@@ -182,7 +182,7 @@
   window.addEventListener("online",()=>renderF5(activeSettings));window.addEventListener("offline",()=>renderF5(activeSettings));
   const api={
     open:()=>panel.classList.add("open"),close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,
-    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.sandbox="allow-scripts allow-same-origin";embedded.referrerPolicy="no-referrer";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
+    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.setAttribute("sandbox","allow-scripts allow-same-origin");embedded.referrerPolicy="no-referrer";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
     unmount(){for(const child of embeddedFrames){try{settingsFrames.delete(child.contentWindow)}catch(_){}child.remove()}embeddedFrames.clear()}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
