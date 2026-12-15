@@ -21,7 +21,7 @@
    channel.port1.onmessageerror=()=>{clearTimeout(timer);reject(new Error("Virtual Service Worker response channel failed"))};
   });
   try{
-   client.postMessage({type:"DEXX_VIRTUAL_SW_FETCH",request:{url:target,method:request.method,headers:[...request.headers],body,mode:request.mode,redirect:request.redirect,cache:request.cache,destination:request.destination}},body?[channel.port2,body]:[channel.port2]);
+   client.postMessage({type:"DEXX_VIRTUAL_SW_FETCH",request:{url:target,method:request.method,headers:[...request.headers],body,mode:request.mode,credentials:request.credentials,redirect:request.redirect,cache:request.cache,referrer:request.referrer,referrerPolicy:request.referrerPolicy,integrity:request.integrity,keepalive:request.keepalive,destination:request.destination}},body?[channel.port2,body]:[channel.port2]);
    const answer=await result;
    if(!answer.handled)return null;
    if(answer.error)return Response.error();
