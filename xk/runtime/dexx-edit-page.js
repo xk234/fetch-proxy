@@ -1,7 +1,7 @@
 /* DexX / Eruda Edit Page tool.
  * Direct page editing with isolated UI, lazy Monaco enhancement, and safe teardown.
  */
-import { createVisualEditor } from "./dexx-edit-visual.js?v=4.9.30";
+import { createVisualEditor } from "./dexx-edit-visual.js?v=4.9.31";
 
 export function installEditPageTool(win = window, doc = win.document, loadMonaco = null) {
   if (!win?.eruda || !doc || win.__n3xnEditPageInstalled) return false;
