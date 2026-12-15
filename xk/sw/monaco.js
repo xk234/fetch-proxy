@@ -6,7 +6,7 @@
  const BASE="https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/";
  const LIST="https://data.jsdelivr.com/v1/package/npm/monaco-editor@"+VERSION+"/flat";
  const CACHE="dexx-monaco-package-"+VERSION; // Shared persistent CacheStorage for Monaco + Eruda runtime assets.
- const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css","/js/penguin-eruda.js","/xk/runtime/dexx-f5-overlay.js","/xk/runtime/dexx-cursor.js"];
+ const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css","/js/penguin-eruda.js","/xk/runtime/dexx-f5-overlay.js","/xk/runtime/dexx-cursor.js","/xk/runtime/dexx-settings/app.js","/xk/runtime/dexx-settings/app.css","/xk/runtime/dexx-settings/modules/f5-cursor.js","/xk/runtime/dexx-settings/modules/window.js","/xk/runtime/dexx-settings/modules/identity-keybinds.js","/xk/runtime/dexx-settings/modules/site-data.js","/xk/runtime/dexx-settings/modules/proxy-info.js","/xk/runtime/dexx-settings/modules/offline-monaco.js"];
  const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
  const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
  const CORE=[
@@ -38,7 +38,7 @@
    try{if(await cache.match(url))return true;const response=await fetch(url,{credentials:"same-origin",cache:"no-cache"});const type=(response.headers.get("content-type")||"").toLowerCase();if(!response.ok||type.includes("text/html"))throw new Error("HTTP "+response.status+" / "+type);const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");await cache.put(url,new Response(response.body,{status:response.status,statusText:response.statusText,headers}));return true}
    catch(error){console.warn("[DexX Eruda] Runtime asset not warmed:",path,error);return false}
   }));
-  const ready=results.filter(Boolean).length;console.info("[DexX Runtime] Eruda assets:",ready+"/"+RUNTIME_ASSETS.length,"shared cache:",CACHE);return{ready,total:RUNTIME_ASSETS.length,cache:CACHE};
+  const ready=results.filter(Boolean).length;console.info("[DexX Runtime] Runtime assets:",ready+"/"+RUNTIME_ASSETS.length,"shared cache:",CACHE);return{ready,total:RUNTIME_ASSETS.length,cache:CACHE};
  };
  X.serveMonaco=async request=>{
   const url=new URL(request.url);const rel=url.pathname.slice(PREFIX.length)+url.search;const cache=await caches.open(CACHE);
