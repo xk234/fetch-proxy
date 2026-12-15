@@ -4,8 +4,8 @@ import { render as renderSiteData } from "./modules/site-data.js";
 import { render as renderProxyInfo } from "./modules/proxy-info.js";
 import { render as renderOffline } from "./modules/offline-monaco.js";
 import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.30";
-import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.31";
-import { render as renderTheme } from "./modules/theme.js?v=4.9.31";
+import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.32";
+import { render as renderTheme } from "./modules/theme.js?v=4.9.32";
 
 const GLOBAL_KEY="n3xn_dexx_window_defaults_v1";
 const SITE_KEY="n3xn_dexx_site_window_settings_v1";
