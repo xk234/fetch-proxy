@@ -7,13 +7,18 @@ export function mountEditPageStorage(host, win = window, doc = win.document) {
   host.__n3xnStorageMounted = true;
   host.innerHTML = `
     <style>
-      .eps{height:100%;min-height:0;display:flex;flex-direction:column;background:#0b1019;color:#e8eef8;font:12px system-ui}
-      .eps *{box-sizing:border-box}.eps button,.eps select{background:#172235;color:inherit;border:1px solid #34445e;border-radius:5px;padding:6px}
-      .eps button{cursor:pointer}.eps .bar{display:flex;gap:6px;flex-wrap:wrap;padding:7px;border-bottom:1px solid #26364d}
-      .eps .grid{display:grid;grid-template-columns:minmax(130px,35%) 1fr;gap:8px;padding:8px;flex:1;min-height:0}
-      .eps .items{overflow:auto;border:1px solid #34445e;border-radius:5px}.eps .items button{display:block;width:100%;text-align:left;border:0;border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .eps .editor{display:flex;flex-direction:column;min-height:0;gap:6px}.eps textarea{width:100%;flex:1;min-height:100px;resize:none;background:#080d15;color:#dbeafe;border:1px solid #34445e;border-radius:5px;padding:8px;font:12px/1.5 ui-monospace,monospace}
-      .eps .meta{color:#9fb0c8;overflow-wrap:anywhere}.eps .status{padding:6px 8px;color:#9fb0c8;border-top:1px solid #26364d}
+      .eps{height:100%;min-height:0;width:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--n3xn-eruda-panel,#090d15);color:var(--n3xn-eruda-text,#f2f4f8);font:12px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace;color-scheme:dark}
+      .eps *{box-sizing:border-box}.eps button,.eps select{background:var(--n3xn-eruda-bg,#05070c);color:inherit;border:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));border-radius:4px;padding:6px}
+      .eps button{cursor:pointer}.eps .bar{display:flex;flex:0 0 auto;gap:6px;flex-wrap:wrap;padding:7px;border-bottom:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
+      .eps .grid{display:grid;grid-template-columns:minmax(130px,35%) minmax(0,1fr);gap:8px;padding:8px;flex:1 1 auto;min-height:0;overflow:hidden}
+      .eps .items{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));border-radius:4px}
+      .eps .items button{display:block;width:100%;text-align:left;border:0;border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .eps .items button:focus,.eps .items button:hover{background:color-mix(in srgb,var(--n3xn-eruda-accent,#ff334f) 15%,transparent)}
+      .eps .editor{display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px;overflow:hidden}
+      .eps textarea{display:block;width:100%;flex:1 1 auto;min-height:0;height:100%;resize:none;background:var(--n3xn-eruda-bg,#05070c);color:var(--n3xn-eruda-text,#f2f4f8);border:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));border-radius:4px;padding:8px;font:12px/1.5 ui-monospace,monospace}
+      .eps .meta{flex:0 0 auto;color:inherit;opacity:.72;overflow-wrap:anywhere;max-height:5em;overflow:auto}
+      .eps .status{flex:0 0 auto;padding:6px 8px;color:inherit;opacity:.72;border-top:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
+      @media(max-width:520px){.eps .grid{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:5px;padding:5px}}
     </style>
     <div class="eps">
       <div class="bar">
