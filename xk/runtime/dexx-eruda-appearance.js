@@ -19,8 +19,6 @@ export function createErudaAppearance(win=window){
  .monaco-editor .selected-text,.monaco-editor .view-overlays .current-line{background-color:${accent}22!important}
  .monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.monaco-editor .parameter-hints-widget{background:${surface}!important;color:${text}!important;border-color:${border}!important}
  .monaco-editor .suggest-widget .selected{background:${raised}!important;color:${accent}!important}
- .eruda-container ._dev-tools .ep-visual{background:${bg}!important;color:${text}!important}
- .eruda-container ._dev-tools .ep-visual button,.eruda-container ._dev-tools .ep-visual select,.eruda-container ._dev-tools .ep-visual input{background:${surface}!important;color:${text}!important;border-color:${border}!important}
  
  .eruda-container .eruda-tab,.eruda-container .eruda-tab .tab,.eruda-container .eruda-nav,.eruda-container .eruda-tools{background:${surface}!important;color:${text}!important;border-color:${border}!important}
  .eruda-container .eruda-tab .active,.eruda-container .eruda-tab .active:after,.eruda-container .active{border-color:${accent}!important;color:${accent}!important}
