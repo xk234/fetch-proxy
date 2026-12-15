@@ -35,7 +35,7 @@
   let f5Overlay=null,cursorController=null,webRtcController=null,f5Anchor=null,f5AnchorTimer=0,f5AnchorRaf=0,f5Hover=false,erudaShadowObserver=null,observedErudaShadow=null;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.35").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.36").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
@@ -52,7 +52,7 @@
   const bindF5Anchor=()=>{const erudaHost=window.eruda?._$el?.get?.(0),erudaShadow=erudaHost?.shadowRoot;if(erudaShadow&&erudaShadow!==observedErudaShadow){observedErudaShadow=erudaShadow;erudaShadowObserver?.disconnect();erudaShadowObserver=new MutationObserver(()=>bindF5Anchor());erudaShadowObserver.observe(erudaShadow,{childList:true,subtree:true})}const next=findF5Anchor();if(next===f5Anchor)return;if(f5Anchor){f5Anchor.removeEventListener("pointerenter",onAnchorEnter);f5Anchor.removeEventListener("pointerleave",onAnchorLeave)}f5Anchor=next;if(next){next.addEventListener("pointerenter",onAnchorEnter);next.addEventListener("pointerleave",onAnchorLeave);next.addEventListener("focus",onAnchorEnter);next.addEventListener("blur",onAnchorLeave)}};
   f5.addEventListener("pointerenter",()=>{if(f5AnchorTimer)clearTimeout(f5AnchorTimer);f5AnchorTimer=0;f5Hover=true});f5.addEventListener("pointerleave",onAnchorLeave);
   const f5Observer=new MutationObserver(bindF5Anchor);f5Observer.observe(document.documentElement,{childList:true,subtree:true});window.addEventListener("resize",placeF5AboveAnchor);window.addEventListener("scroll",placeF5AboveAnchor,true);
-  const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{});bindF5Anchor();if(activeSettings.f5Mode==='hover-eruda'){if(f5Hover){f5.hidden=!(activeSettings.extraInfo||activeSettings.fps);placeF5AboveAnchor()}else f5.hidden=true}else f5.hidden=!(activeSettings.extraInfo||activeSettings.fps)};
+  const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{});bindF5Anchor();if(activeSettings.f5Mode==='hover-eruda'&&f5Anchor){if(f5Hover){f5.hidden=!(activeSettings.extraInfo||activeSettings.fps);placeF5AboveAnchor()}else f5.hidden=true}else{f5.hidden=!(activeSettings.extraInfo||activeSettings.fps);if(activeSettings.f5Mode==='hover-eruda'&&!f5Anchor)Object.assign(f5.style,{position:"fixed",left:"12px",right:"auto",top:"auto",bottom:"12px",width:"min(360px,calc(100vw - 24px))",maxWidth:"calc(100vw - 24px)",maxHeight:"min(42vh,360px)"})}};
   const applyStyle=settings=>{
     const s=settings||{};
     const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
@@ -98,7 +98,7 @@
   import("/xk/runtime/dexx-webrtc.js?v=4.9.19").then(({installDexXWebRTC})=>{webRtcController=installDexXWebRTC({win:window,doc:document,targetOrigin:TARGET_ORIGIN});webRtcController.apply(activeSettings.webrtc||"ask")}).catch(error=>console.warn("[DexX WebRTC] Policy module failed:",error));
   function applyWebRTC(mode){webRtcController?.apply(mode||"ask")}
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.35";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.36";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
