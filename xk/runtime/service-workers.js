@@ -43,20 +43,20 @@
   call(data){return new Promise((resolve,reject)=>{const id=++this.seq;this.pending.set(id,{resolve,reject});this.worker.postMessage({...data,id})})}
   postMessage(data,transfer=[]){this.worker.postMessage({type:"message",data,origin:target.origin},transfer)}
   terminate(){this.worker?.terminate();this.state="redundant";emit(this,"statechange");for(const p of this.pending.values())p.reject(new Error("Service Worker stopped"));this.pending.clear()}
-  fail(e){this.state="redundant";emit(this,"statechange");this.rejectReady?.(e);for(const p of this.pending.values())p.reject(e);this.pending.clear()}
+  fail(e){this.state="redundant";emit(this,"statechange");this.rejectReady?.(e);for(const p of this.pending.values())p.reject(e);this.pending.clear();const reg=regs.get(this.record.scope);if(reg?.active===this){reg.active=null;syncController()}}
  }
  class Registration extends EventTarget{
   constructor(record){super();this.record=record;this.scope=record.scope;this.updateViaCache=record.updateViaCache||"imports";this.installing=null;this.waiting=null;this.active=null;this.onupdatefound=null;this.navigationPreload={enable:async()=>{},disable:async()=>{},getState:async()=>({enabled:false,headerValue:""})}}
   update(){return update(this.scope)}
   unregister(){return unregister(this.scope)}
  }
- const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);const worker=new WorkerFacade(record);reg.installing=worker;emit(reg,"updatefound");await worker.ready;
-  try{
+ const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);const worker=new WorkerFacade(record);reg.installing=worker;emit(reg,"updatefound");
+  try{await worker.ready;
    if(!record.installed){await worker.call({type:"lifecycle",event:"install"});record.installed=true;save();}
    worker.state="installed";emit(worker,"statechange");reg.installing=null;
    if(!record.activated){reg.waiting=worker;await worker.call({type:"lifecycle",event:"activate"});record.activated=true;save();}
    worker.state="activated";emit(worker,"statechange");reg.waiting=null;reg.active=worker;syncController();return reg
-  }catch(e){worker.fail(e);reg.installing=null;throw e}
+  }catch(e){worker.fail(e);reg.installing=null;regs.delete(record.scope);save();throw e}
  };
  const unregister=async scope=>{const r=regs.get(scope);if(!r)return false;for(const w of [r.installing,r.waiting,r.active])w?.terminate();regs.delete(scope);save();syncController();return true};
  const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,installed:false,activated:false,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
@@ -67,7 +67,7 @@
   const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
   if(options.type&&options.type!=="classic"&&options.type!=="module")throw new TypeError("Invalid Service Worker type.");
   const rec={script,scope,target:target.href,session:proxySession,type:options.type==="module"?"module":"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
-  const old=regs.get(scope);if(old&&old.record.script===script)return old;if(old)await unregister(scope);
+  const old=regs.get(scope);if(old&&old.record.script===script&&old.record.type===(options.type==="module"?"module":"classic"))return old;if(old)await unregister(scope);
   const reg=await boot(rec);save();announceProxyClient();return reg
  };
  const workerFetch=async(reg,request)=>{
