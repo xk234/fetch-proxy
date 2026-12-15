@@ -86,7 +86,7 @@
    port.postMessage({handled:true,status:response.status,statusText:response.statusText,headers:[...response.headers],body},[body]);
   }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}
  });
- const restore=async()=>{for(const rec of load()){if(rec?.target!==target.href||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController()};
+ const restore=async()=>{for(const rec of load()){if(!rec?.target||new URL(rec.target).origin!==target.origin||new URL(".",rec.target).pathname!==base||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController()};
  const ready=restore().then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
  const define=(name,value)=>{try{Object.defineProperty(container,name,{configurable:true,value})}catch(e){console.warn("[DexX SW] API shim unavailable:",name,e)}};
  define("register",register);
