@@ -96,11 +96,15 @@
   function renderF5(s) {
     activeSettings=s||{};
     const enabled=!!(s.extraInfo||s.fps);f5.hidden=!enabled;if(s.fps&&!fpsRaf){frames=0;lastFps=performance.now();fpsRaf=requestAnimationFrame(tick)}else if(!s.fps&&fpsRaf){cancelAnimationFrame(fpsRaf);fpsRaf=0}if(!enabled)return;
-    const lines=["F5 · DEXX PAGE INFO"];
-    if(s.f5Title!==false)lines.push("TITLE "+(document.title||"(untitled)"));
-    if(s.f5Location!==false)lines.push("DESTINATION "+TARGET);
-    if(s.f5Viewport!==false)lines.push("VIEWPORT "+document.documentElement.clientWidth+" × "+document.documentElement.clientHeight);
-    if(s.f5Network!==false)lines.push("NETWORK "+(navigator.onLine?"online":"offline"));
+    const lines=[];
+    if(s.extraInfo){
+      lines.push("F5 · DEXX PAGE INFO");
+      if(s.f5Title!==false)lines.push("TITLE "+(document.title||"(untitled)"));
+      if(s.f5Location!==false)lines.push("UNPROXIED LOCATION "+TARGET);
+      if(s.f5Viewport!==false)lines.push("VIEWPORT "+document.documentElement.clientWidth+" × "+document.documentElement.clientHeight);
+      if(s.f5Network!==false){const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;const detail=connection?[connection.effectiveType||"unknown",connection.downlink?connection.downlink+" Mbps":"",connection.rtt?connection.rtt+" ms RTT":""].filter(Boolean).join(" · "):"connection info unavailable";lines.push("NETWORK "+(navigator.onLine?"online":"offline")+" · "+detail)}
+      lines.push("LANG / REGION "+(s.language||"auto")+" · "+(s.region||"US"),"WEBRTC "+String(s.webrtc||"block").toUpperCase()+" · CLOAK "+(s.cloak?"ON":"OFF"));
+    }
     if(s.fps)lines.push("FPS "+fpsValue);
     f5.textContent=lines.join("\n");
     const dock=s.dock||"bottom";
