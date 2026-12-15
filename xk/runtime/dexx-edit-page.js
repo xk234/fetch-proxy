@@ -55,7 +55,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
       </div>
       <div class="ep-toolbar ep-hidden" data-visual-tools>
-        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable editing</button>
+        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button>
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
         <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
@@ -215,11 +215,33 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
       else if (editor) editor.layout();
     };
-    const selectedElement = () => {
-      const selection = win.getSelection();
-      let node = selection?.anchorNode;
-      if (node?.nodeType === 3) node = node.parentElement;
-      return node && visual.contains(node) ? node : null;
+    let selectedNode = null;
+    const selectedElement = () => selectedNode && visual.contains(selectedNode) ? selectedNode : null;
+    const clearSelection = () => {
+      visual.querySelectorAll("[data-ep-selected]").forEach(node => {
+        node.removeAttribute("data-ep-selected");
+        node.style.outline = node.dataset.epPreviousOutline || "";
+        delete node.dataset.epPreviousOutline;
+      });
+      selectedNode = null;
+    };
+    const selectVisualNode = node => {
+      if (!node || node === visual || !visual.contains(node)) return;
+      clearSelection();
+      selectedNode = node;
+      node.dataset.epPreviousOutline = node.style.outline || "";
+      node.dataset.epSelected = "1";
+      node.style.outline = "2px solid #258bff";
+      setStatus("<" + node.localName + "> selected • Alt+click or Alt+Backspace/Delete to remove.");
+    };
+    const applyVisual = () => {
+      if (!win.confirm("Apply Visual mode changes to the live page? Scripts and Eruda UI are protected.")) return;
+      try {
+        const parsed = new win.DOMParser().parseFromString(visual.innerHTML, "text/html");
+        patchChildren(doc.body, parsed.body);
+        baseline = snapshot(); setCode(baseline); visual.innerHTML = baseline;
+        clearSelection(); remember(baseline); setStatus("Visual changes applied.");
+      } catch (error) { setStatus("Visual apply failed: " + (error.message || error)); }
     };
     const command = (name, value) => { visual.focus(); doc.execCommand(name, false, value); setCode(visual.innerHTML); };
     root.addEventListener("click", async (event) => {
@@ -229,6 +251,8 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
+        else if (action === "apply-visual") applyVisual();
+        else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "listeners") applyListenerTracking(!listenerTracking);
         else if (action === "blocksi") {
           const enabled = !blocksiObserver;
@@ -280,12 +304,18 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
     visual.addEventListener("blur", () => remember(visual.innerHTML));
     visual.addEventListener("click", event => {
-      if (!editable) return;
       const target = event.target.closest("*");
-      if (target && target !== visual) {
-        visual.querySelectorAll("[data-ep-selected]").forEach(node => { node.style.outline = ""; node.removeAttribute("data-ep-selected"); });
-        target.dataset.epSelected = "1";
-        target.style.outline = "2px solid #258bff";
+      if (!target || target === visual) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.altKey) { target.remove(); selectedNode = null; setCode(visual.innerHTML); setStatus("Element deleted with Alt+click."); return; }
+      selectVisualNode(target);
+    });
+    visual.addEventListener("keydown", event => {
+      if ((event.altKey && (event.key === "Backspace" || event.key === "Delete")) ||
+          (!editable && (event.key === "Backspace" || event.key === "Delete"))) {
+        const node = selectedElement();
+        if (node) { event.preventDefault(); node.remove(); selectedNode = null; setCode(visual.innerHTML); setStatus("Selected element deleted."); }
       }
     });
     const initial = snapshot();
