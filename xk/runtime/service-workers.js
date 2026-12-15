@@ -121,7 +121,7 @@
  const workerFetch=async(reg,request)=>{
   const active=reg?.active;if(!active||active.state!=="activated")return null;
   const url=asTarget(request.url,current()),body=["GET","HEAD"].includes(request.method)?null:await request.clone().arrayBuffer();
-  const result=await active.call({type:"fetch",request:{url,method:request.method,headers:[...request.headers],body,mode:request.mode,redirect:request.redirect,cache:request.cache}});
+  const result=await active.call({type:"fetch",request:{url,method:request.method,headers:[...request.headers],body,mode:request.mode,credentials:request.credentials,redirect:request.redirect,cache:request.cache,referrer:request.referrer,referrerPolicy:request.referrerPolicy,integrity:request.integrity,keepalive:request.keepalive,destination:request.destination}});
   if(!result.handled)return null;if(result.error)throw new TypeError("Service Worker fetch handler failed: "+result.error);
   return new Response(result.body,{status:result.status,statusText:result.statusText,headers:result.headers})
  };
