@@ -49,9 +49,9 @@
  try{Object.defineProperty(self,"location",{configurable:true,get:()=>new URL(script)});Object.defineProperty(self,"origin",{configurable:true,get:()=>new URL(target).origin})}catch(_){}
  const ready=()=>{registration.active={state:"activated",scriptURL:script,postMessage:data=>postMessage({type:"client-message",data})};postMessage({type:"ready"})};
  if(type==="module"){
-  import("/xk/runtime/worker.js?v=4.9.25").then(()=>import(proxyScript)).then(ready).catch(e=>postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)}));
+  import("/xk/runtime/worker.js?v=4.9.26").then(()=>import(proxyScript)).then(ready).catch(e=>postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)}));
  }else{
-  try{importScripts("/xk/runtime/worker.js?v=4.9.25");importScripts(scriptLoadURL);ready()}
+  try{importScripts("/xk/runtime/worker.js?v=4.9.26");importScripts(scriptLoadURL);ready()}
   catch(e){postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)})}
  }
 })();
