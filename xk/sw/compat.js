@@ -28,6 +28,9 @@
    const language=windowSettings.language.replace(/[^a-z0-9-]/gi,"").slice(0,32);
    if(language){const fallback=windowSettings.englishFirst===false?"":",en;q=0.8";headers.set("accept-language",language+fallback);}
   }
+  if(windowSettings&&typeof windowSettings.userAgent==="string"&&windowSettings.userAgent.trim()){
+   try{headers.set("user-agent",windowSettings.userAgent.trim().slice(0,512))}catch(error){console.debug("[DexX FetchProxy] Browser did not permit a User-Agent request override:",error)}
+  }
   const init={method:request.method,headers,mode:"cors",credentials:"omit",redirect:"follow",cache:request.cache==="only-if-cached"?"default":request.cache};
   if(request.method!=="GET"&&request.method!=="HEAD"){
    const type=request.headers.get("content-type")||"";
