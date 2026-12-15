@@ -264,8 +264,9 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           current=cursor;patchNode(current,targetChild);current.removeAttribute?.("data-ep-live-key");cursor=current.nextSibling;
         }else{
           const inserted=doc.importNode(targetChild,true);
-          inserted.nodeType===1&&inserted.removeAttribute("data-ep-live-key");
           live.insertBefore(inserted,cursor);
+          if(inserted.nodeType===1)patchNode(inserted,targetChild);
+          cursor=inserted.nextSibling;
         }
       }
       while(cursor){const next=cursor.nextSibling;if(!isProtected(cursor))cursor.remove();cursor=next}
