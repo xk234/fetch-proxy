@@ -77,7 +77,7 @@
  class WorkerFacade extends EventTarget{
   constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
    const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.scriptLoadURL||record.script,record.session||proxySession),scriptLoadURL:record.scriptLoadURL||record.script,scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
-   this.worker=new NativeWorker("/xk/runtime/service-worker-worker.js?v=4.9.25&"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
+   this.worker=new NativeWorker("/xk/runtime/service-worker-worker.js?v=4.9.26&"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
    this.worker.addEventListener("message",e=>this.receive(e.data||{},e.ports||[]));
    this.worker.addEventListener("error",e=>this.fail(new Error(e.message||"Service Worker worker failed")));
