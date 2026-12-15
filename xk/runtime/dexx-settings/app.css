@@ -2,3 +2,12 @@
 #tabs button[aria-selected=true],.scope button[aria-pressed=true]{border-color:#ff5268;color:#ff8b9a;background:#28151d}
 
 :host{display:block;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden;color-scheme:dark;background:#080b12}html,body{height:100%;min-height:0;max-height:100%;overflow:hidden}body{height:100%;min-height:0;max-height:100%;overflow:hidden}
+
+/* Hacker-green DexX settings skin; Theme presets can recolor Eruda itself. */
+.theme-swatches{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0}.theme-swatches span{box-shadow:0 0 0 1px #ffffff18}
+.top,.status,#status{background:#050d08;border-color:#174b27}.top strong,.section h3,.range-head output{color:#39ff14}
+.section{border-color:#174b27;background:#050d08}.field,.check{color:#c8ffd5}
+.field input:not([type=checkbox]):not([type=range]),.field select,.field textarea{background:#010503;color:#c8ffd5;border-color:#174b27}
+.field input[type=range],.check input{accent-color:#39ff14}
+#tabs button[aria-selected=true],.scope button[aria-pressed=true],.actions button.primary{border-color:#39ff14;color:#c8ffd5;background:#0d2112}
+.note{color:#69a87b}
