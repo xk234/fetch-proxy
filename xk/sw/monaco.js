@@ -1,0 +1,60 @@
+/* Monaco 0.52.0 package proxy + offline cache. Adapted from n3xn VFS Beta's complete-package cache. */
+(() => {
+ const X=self.XKSW;
+ const VERSION="0.52.0";
+ const PREFIX="/monaco/";
+ const BASE="https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/";
+ const LIST="https://data.jsdelivr.com/v1/package/npm/monaco-editor@"+VERSION+"/flat";
+ const CACHE="dexx-monaco-package-"+VERSION;
+ const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
+ const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
+ const CORE=[
+  "languages.json","min/vs/loader.js","min/vs/editor/editor.main.js","min/vs/editor/editor.main.css",
+  "min/vs/base/worker/workerMain.js","min/vs/language/html/htmlWorker.js","min/vs/language/css/cssWorker.js",
+  "min/vs/language/json/jsonWorker.js","min/vs/language/typescript/tsMode.js","min/vs/language/typescript/tsWorker.js",
+  "min/vs/basic-languages/javascript/javascript.js","min/vs/basic-languages/typescript/typescript.js",
+  "min/vs/basic-languages/html/html.js","min/vs/basic-languages/css/css.js"
+ ];
+ let warmPromise=null;
+ const mime=path=>{const p=String(path).split("?")[0].toLowerCase();if(p.endsWith(".wasm"))return"application/wasm";if(p.endsWith(".css"))return"text/css; charset=utf-8";if(p.endsWith(".json"))return"application/json";if(p.endsWith(".mjs")||p.endsWith(".js"))return"application/javascript; charset=utf-8";if(p.endsWith(".html"))return"text/html; charset=utf-8";if(p.endsWith(".woff2"))return"font/woff2";if(p.endsWith(".woff"))return"font/woff";if(p.endsWith(".ttf"))return"font/ttf";if(p.endsWith(".svg"))return"image/svg+xml";if(p.endsWith(".png"))return"image/png";return"application/octet-stream"};
+ const localUrl=path=>self.location.origin+PREFIX+String(path).replace(/^\/+/, "");
+ async function safeFetch(url){const response=await fetch(url,{mode:"cors",credentials:"omit",redirect:"follow",cache:"force-cache"});const type=(response.headers.get("content-type")||"").toLowerCase();if(!response.ok||type.includes("text/html"))throw new Error("Monaco asset HTTP "+response.status+" / "+type);return response}
+ X.serveMonaco=async request=>{
+  const url=new URL(request.url);const rel=url.pathname.slice(PREFIX.length)+url.search;const cache=await caches.open(CACHE);
+  const hit=await cache.match(request,{ignoreSearch:true});if(hit)return hit;
+  try{const response=await safeFetch(BASE+rel);const headers=new Headers(response.headers);headers.set("cache-control","public, max-age=31536000, immutable");if(!headers.has("content-type"))headers.set("content-type",mime(rel));const out=new Response(response.body,{status:response.status,statusText:response.statusText,headers});await cache.put(localUrl(url.pathname.slice(PREFIX.length)),out.clone());return out}
+  catch(error){return new Response("Monaco asset unavailable offline: "+rel+"\n"+(error.message||error),{status:503,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-dexx-monaco-offline-miss":"1"}})}
+ };
+ X.warmMonacoCore=async()=>{
+  const cache=await caches.open(CACHE);
+  const results=await Promise.all(CORE.map(async path=>{const key=localUrl(path);try{if(await cache.match(key))return true;const response=await safeFetch(BASE+path);if(path==="min/vs/loader.js"){const source=await response.clone().text();if(!/requirejs|require\s*=|define\s*=/.test(source))throw new Error("Invalid AMD loader response")}await cache.put(key,response.clone());return true}catch(error){console.warn("[DexX Monaco] Core asset not warmed:",path,error);return false}}));
+  const ready=results.filter(Boolean).length;console.info("[DexX Monaco] Core assets:",ready+"/"+CORE.length);return{version:VERSION,core:ready,total:CORE.length};
+ };
+ X.warmMonacoPackage=async()=>{
+  if(warmPromise)return warmPromise;
+  warmPromise=(async()=>{
+   const cache=await caches.open(CACHE);
+   try{const complete=await cache.match(COMPLETE_KEY);if(complete){const marker=await complete.json();if(marker.complete===true&&marker.version===VERSION&&marker.total>0){const result={...marker,phase:"complete",skipped:true};await sendProgress(result);return result}}}catch(_){}
+   let manifest=null;try{const saved=await cache.match(MANIFEST_KEY);if(saved)manifest=await saved.json()}catch(_){}
+   if(!manifest){const response=await fetch(LIST,{mode:"cors",credentials:"omit",cache:"no-cache"});if(!response.ok)throw new Error("jsDelivr package index HTTP "+response.status);manifest=await response.json();if(!Array.isArray(manifest.files))throw new Error("Package index has no files array");await cache.put(MANIFEST_KEY,new Response(JSON.stringify(manifest),{headers:{"content-type":"application/json"}}))}
+   const paths=manifest.files.map(file=>String(file.name||"").replace(/^\/+/, "")).filter((path,index,all)=>path&&all.indexOf(path)===index);
+   if(!paths.length)throw new Error("Monaco package manifest is empty");
+   let completed=0,cached=0,failed=0,cursor=0,quotaError=null;
+   await sendProgress({phase:"start",total:paths.length,completed,cached,failed,version:VERSION});
+   const worker=async()=>{while(cursor<paths.length&&!quotaError){const path=paths[cursor++],key=localUrl(path);try{if(await cache.match(key))cached++;else{const response=await safeFetch(BASE+path);await cache.put(key,response.clone());cached++}}catch(error){failed++;if(error?.name==="QuotaExceededError"||/quota/i.test(error?.message||""))quotaError=error;else console.warn("[DexX Monaco] Package asset failed:",path,error)}completed++;if(completed%20===0||completed===paths.length||quotaError)await sendProgress({phase:quotaError?"quota":"progress",total:paths.length,completed,cached,failed,current:path,error:quotaError?.message,version:VERSION})}};
+   await Promise.all([worker(),worker(),worker(),worker()]);
+   const result={phase:quotaError?"quota":failed?"partial":"complete",version:VERSION,total:paths.length,completed,cached,failed,error:quotaError?.message};
+   if(result.phase==="complete")await cache.put(COMPLETE_KEY,new Response(JSON.stringify({complete:true,version:VERSION,total:paths.length,cached,completedAt:Date.now()}),{headers:{"content-type":"application/json"}}));
+   await sendProgress(result);console.info("[DexX Monaco] Full package cache result:",result);return result;
+  })().catch(error=>{warmPromise=null;throw error}).finally(()=>{});
+  const result=await warmPromise;if(result.phase!=="complete")warmPromise=null;return result;
+ };
+ async function sendProgress(detail){try{const clients=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const client of clients)client.postMessage({type:"N3XN_MONACO_PROGRESS",...detail})}catch(_){}}
+ X.getMonacoStatus=async()=>{const cache=await caches.open(CACHE);let marker=null;try{const hit=await cache.match(COMPLETE_KEY);if(hit)marker=await hit.json()}catch(_){}const keys=await cache.keys();return{version:VERSION,cache:CACHE,complete:marker?.complete===true,total:marker?.total||0,cached:keys.length}};
+ X.handleMonacoMessage=(event,data)=>{
+  if(data.type==="N3XN_MONACO_WARM_ALL"){event.waitUntil((async()=>{try{await X.warmMonacoCore();const result=await X.warmMonacoPackage();event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",...result})}catch(error){event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",version:VERSION,phase:"error",error:error.message||String(error)})}})());return true}
+  if(data.type==="N3XN_MONACO_STATUS"){event.waitUntil(X.getMonacoStatus().then(result=>event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",phase:result.complete?"complete":"status",...result})));return true}
+  if(data.type==="WARM_MONACO"){event.waitUntil(X.warmMonacoCore());return true}
+  return false;
+ };
+})();
