@@ -32,18 +32,26 @@
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded",mount,{once:true});
   let activeSettings={};
-  let f5Overlay=null,cursorController=null;
+  let f5Overlay=null,cursorController=null,webRtcController=null,f5Anchor=null,f5AnchorTimer=0,f5Hover=false;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.18").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.19").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
-  import("/xk/runtime/dexx-cursor.js?v=4.9.18").then(({createDexXCursor})=>{
+  import("/xk/runtime/dexx-cursor.js?v=4.9.19").then(({createDexXCursor})=>{
     cursorController=createDexXCursor({win:window,doc:document});
     cursorController.apply(activeSettings.cursor||{});
   }).catch(error=>console.warn("[DexX Cursor] Cursor module failed:",error));
-  const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{})};
+  const f5Roots=()=>{const host=window.eruda?._$el?.get?.(0);return [host?.shadowRoot,host,document].filter(Boolean)};
+  const findF5Anchor=()=>{for(const root of f5Roots()){const el=root.querySelector?.(".eruda-entry-btn, .eruda-launcher, [data-eruda-entry], [class*=entry-btn]");if(el&&el!==f5)return el}return null};
+  const placeF5AboveAnchor=()=>{if(activeSettings.f5Mode!=="hover-eruda"||!f5Anchor?.isConnected)return;const a=f5Anchor.getBoundingClientRect(),w=Math.min(Math.max(220,a.width+90),Math.max(180,innerWidth-16)),h=Math.min(f5.scrollHeight||110,innerHeight-16),gap=7;let x=a.left+a.width/2-w/2,y=a.top-h-gap;if(y<8)y=a.bottom+gap;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);x=Math.max(8,Math.min(innerWidth-w,x));Object.assign(f5.style,{position:"fixed",width:w+"px",maxWidth:"calc(100vw - 16px)",maxHeight:"min(42vh, 360px)",left:x+"px",top:y+"px",right:"auto",bottom:"auto"})};
+  const setF5Hover=value=>{f5Hover=!!value;if(f5AnchorTimer){clearTimeout(f5AnchorTimer);f5AnchorTimer=0}if(!f5Hover){f5AnchorTimer=setTimeout(()=>{f5.hidden=true},220);return}f5.hidden=!(activeSettings.extraInfo||activeSettings.fps);placeF5AboveAnchor();requestAnimationFrame(placeF5AboveAnchor)};
+  const onAnchorEnter=()=>setF5Hover(true),onAnchorLeave=()=>setF5Hover(false);
+  const bindF5Anchor=()=>{const next=findF5Anchor();if(next===f5Anchor)return;if(f5Anchor){f5Anchor.removeEventListener("pointerenter",onAnchorEnter);f5Anchor.removeEventListener("pointerleave",onAnchorLeave)}f5Anchor=next;if(next){next.addEventListener("pointerenter",onAnchorEnter);next.addEventListener("pointerleave",onAnchorLeave);next.addEventListener("focus",onAnchorEnter);next.addEventListener("blur",onAnchorLeave)}};
+  f5.addEventListener("pointerenter",()=>{if(f5AnchorTimer)clearTimeout(f5AnchorTimer);f5AnchorTimer=0;f5Hover=true});f5.addEventListener("pointerleave",onAnchorLeave);
+  const f5Observer=new MutationObserver(bindF5Anchor);f5Observer.observe(document.documentElement,{childList:true,subtree:true});window.addEventListener("resize",placeF5AboveAnchor);window.addEventListener("scroll",placeF5AboveAnchor,true);
+  const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{});bindF5Anchor();if(activeSettings.f5Mode==='hover-eruda'){if(f5Hover){f5.hidden=!(activeSettings.extraInfo||activeSettings.fps);placeF5AboveAnchor()}else f5.hidden=true}else f5.hidden=!(activeSettings.extraInfo||activeSettings.fps)};
   const applyStyle=settings=>{
     const s=settings||{};
     const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
@@ -54,7 +62,7 @@
     document.documentElement.lang=effectiveLanguage(s);
     if(s.region){document.documentElement.dataset.dexxRegion=s.region;document.documentElement.setAttribute("data-n3xn-region",s.region)}
     document.documentElement.setAttribute("data-n3xn-device-profile",s.deviceProfile||"auto");
-    renderF5(s);applyIdentity(s);applyDevice(s);applyWebRTC(s.webrtc!=="block");
+    renderF5(s);applyIdentity(s);applyDevice(s);applyWebRTC(s.webrtc||"ask");
   };
 
   let lastPageTitle=document.title,lastAppliedTitle="";
@@ -86,28 +94,10 @@
   }
   const identityObserver=new MutationObserver(()=>{const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};const override=activeSettings.titleOverride||identity.title||"";if(override&&document.title!==override&&document.title!==lastAppliedTitle)lastPageTitle=document.title;applyIdentity(activeSettings);if(activeSettings.extraInfo&&!activeSettings.fps)renderF5(activeSettings)});
   identityObserver.observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href","rel"]});
-  const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia,getDisplayMedia:navigator.mediaDevices?.getDisplayMedia,legacy:navigator.getUserMedia};
-  function applyWebRTC(allow) {
-    try{
-      if(allow){
-        if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});else delete window.RTCPeerConnection;
-        if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});else delete window.webkitRTCPeerConnection;
-        if(navigator.mediaDevices){
-          if(originalRtc.getUserMedia)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia;else delete navigator.mediaDevices.getUserMedia;
-          if(originalRtc.getDisplayMedia)navigator.mediaDevices.getDisplayMedia=originalRtc.getDisplayMedia;else delete navigator.mediaDevices.getDisplayMedia;
-        }
-        if(originalRtc.legacy)navigator.getUserMedia=originalRtc.legacy;
-      }else{
-        const deny=()=>Promise.reject(new DOMException("WebRTC and media capture are disabled by DexX window settings.","NotAllowedError"));
-        Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:undefined});
-        Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:undefined});
-        if(navigator.mediaDevices){navigator.mediaDevices.getUserMedia=deny;navigator.mediaDevices.getDisplayMedia=deny}
-        if(typeof navigator.getUserMedia==="function")navigator.getUserMedia=()=>{throw new DOMException("WebRTC is disabled by DexX window settings.","NotAllowedError")};
-      }
-    }catch(_){}
-  }
+  import("/xk/runtime/dexx-webrtc.js?v=4.9.19").then(({installDexXWebRTC})=>{webRtcController=installDexXWebRTC({win:window,doc:document,targetOrigin:TARGET_ORIGIN});webRtcController.apply(activeSettings.webrtc||"ask")}).catch(error=>console.warn("[DexX WebRTC] Policy module failed:",error));
+  function applyWebRTC(mode){webRtcController?.apply(mode||"ask")}
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.18";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.19";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
