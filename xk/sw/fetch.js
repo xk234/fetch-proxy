@@ -19,8 +19,10 @@
   const headers=new Headers(response.headers);
   for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options","content-security-policy-report-only"])headers.delete(name);
   const safe=X.applyProxyResponseHeaders(headers,finalTarget,X.isNavigation(request));
-  // Pass the upstream body through without response.text(), HTML injection,
-  // buffering, or rebuilding the document. This isolates stream completion.
-  return new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  let output=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
+  if(X.isNavigation(request)&&(safe.get("content-type")||"").toLowerCase().includes("text/html")){
+   try{output=await X.injectDocument(output,finalTarget,session);}catch(error){console.warn("[DexX FetchProxy] streaming HTML injection skipped",error);}
+  }
+  return output;
  };
 })();
