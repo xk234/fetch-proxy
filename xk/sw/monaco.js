@@ -10,7 +10,7 @@
  const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
  const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
  const CORE=[
-  "languages.json","min/vs/loader.js","min/vs/editor/editor.main.js","min/vs/editor/editor.main.css",
+  "languages.json","min/vs/loader.js","min/vs/editor/editor.main.js","min/vs/editor/editor.main.css","min/vs/base/browser/ui/codicons/codicon/codicon.css","min/vs/base/browser/ui/codicons/codicon/codicon.ttf",
   "min/vs/base/worker/workerMain.js","min/vs/language/html/htmlWorker.js","min/vs/language/css/cssWorker.js",
   "min/vs/language/json/jsonWorker.js","min/vs/language/typescript/tsMode.js","min/vs/language/typescript/tsWorker.js",
   "min/vs/basic-languages/javascript/javascript.js","min/vs/basic-languages/typescript/typescript.js",
