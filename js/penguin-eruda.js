@@ -893,6 +893,9 @@ function installPenguinEruda(doc, openPanel = false) {
         win.eruda.add({
           name: "DexX",
           init($el) {
+            // Eruda owns visibility of each tool panel. Keep its licia wrapper
+            // so the lifecycle methods can reveal this panel and hide it again.
+            this._$el = $el;
             const host = $el && typeof $el.get === "function" ? $el.get(0) :
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
             if (!host) throw new Error("Eruda did not provide a DexX tool container.");
@@ -903,9 +906,12 @@ function installPenguinEruda(doc, openPanel = false) {
               throw new Error("DexX settings mountInto() returned false.");
             }
           },
-          show() {},
-          hide() {},
-          destroy() { try { settings.unmount && settings.unmount(); } catch (_) {} }
+          show() { this._$el?.show?.(); return this; },
+          hide() { this._$el?.hide?.(); return this; },
+          destroy() {
+            try { settings.unmount && settings.unmount(); } catch (_) {}
+            try { this._$el?.remove?.(); } catch (_) {}
+          }
         });
         win.__n3xnDexXErudaToolInstalled = true;
         return true;
