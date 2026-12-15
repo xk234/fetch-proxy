@@ -19,8 +19,7 @@
   function detectDeviceProfile(){const ua=NATIVE_USER_AGENT,platform=navigator.userAgentData?.platform||navigator.platform||"";if(/iPod/i.test(ua))return"ipod";if(/iPad|Tablet/i.test(ua)||(/Mac/i.test(platform)&&navigator.maxTouchPoints>1))return"tablet";if(/iPhone|Android.*Mobile|Mobile/i.test(ua))return"phone";if(/CrOS/i.test(ua)||/Chrome OS/i.test(platform))return"chromebook";if(/Windows/i.test(ua)||/Win/i.test(platform))return(screen.width||innerWidth)>=1600?"pc":"laptop";if(/Mac/i.test(ua)||/Linux/i.test(ua))return(screen.width||innerWidth)>=1600?"pc":"laptop";return"laptop";}
   function resolveProfileKey(value){return value&&value!=="auto"&&DEVICE_PROFILES[value]?value:detectDeviceProfile();}
   const effectiveLanguage=settings=>settings.language&&settings.language!=="auto"?settings.language:(NATIVE_LANGUAGE.split("-")[0]+"-"+(settings.region||"US"));
-  const D_KEY = "n3xn_dexx_d_position_v1";
-  const F5_KEY = "n3xn_dexx_f5_position_v1";
+    const F5_KEY = "n3xn_dexx_f5_position_v1";
   const KEYBINDS_KEY = "n3xn_dexx_keybinds_v1";
   const rootHost = document.createElement("div");
   rootHost.id = ROOT_ID;
@@ -39,13 +38,8 @@
     .f5[hidden],.dock[hidden]{display:none}
     @media(max-width:600px){.panel{right:8px;bottom:56px;width:calc(100vw - 16px);height:calc(100vh - 70px)}}
   `;
-  const button = document.createElement("button");
-  button.type = "button"; button.className = "dock"; button.textContent = "D";
-  button.setAttribute("aria-label","Open DexX window settings"); button.title = "DexX settings · drag to reposition";
-  const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("aria-label","DexX window settings");
-  const panelAppHost = document.createElement("div"); panelAppHost.className = "dexx-app-host"; panel.append(panelAppHost);
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
-  shadow.append(style,button,panel,f5);
+  shadow.append(style,f5);
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded",mount,{once:true});
   const readPos = key => { try { return JSON.parse(localStorage.getItem(key)||"null"); } catch (_) { return null; } };
@@ -63,22 +57,12 @@
     const end=e=>{if(!state||state.id!==e.pointerId)return;const moved=state.moved;state=null;try{node.releasePointerCapture(e.pointerId)}catch(_){}if(!moved&&onClick)onClick();else{e.preventDefault();e.stopPropagation()}};
     node.addEventListener("pointerup",end);node.addEventListener("pointercancel",end);
   }
-  const toggle = () => panel.classList.toggle("open");
-  drag(button,D_KEY,null);
-  button.addEventListener("click",toggle);
-  position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});
+  const openDexXTab = () => { try { window.eruda?.show?.("DexX"); } catch (_) { try { window.eruda?.show?.(); } catch (_) {} } };
   const applyStyle = settings => {
     const s=settings||{};
     const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
     document.documentElement.style.filter=(brightness!==100||contrast!==100||saturation!==100)?"brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)":"";
     document.documentElement.style.zoom=zoom===100?"":zoom+"%";
-    button.hidden=s.buttonDock==="hidden";
-    {
-      const dock=s.buttonDock||"bottom-right";
-      const rect=button.getBoundingClientRect();
-      const coords=dock==="bottom-left"?{x:12,y:innerHeight-rect.height-12}:dock==="top-right"?{x:innerWidth-rect.width-12,y:64}:dock==="top-left"?{x:12,y:64}:dock==="left"?{x:12,y:innerHeight/2-rect.height/2}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight/2-rect.height/2}:{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12};
-      position(button,D_KEY,coords);
-    }
     document.documentElement.dataset.dexxGraphicsProfile=s.graphics||"auto";
     if(document.body)document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"";
     document.documentElement.lang=effectiveLanguage(s);
@@ -163,7 +147,7 @@
   }
   const appInstances=new Set();
   let panelApp=null;
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.6.0";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.7.0";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
@@ -178,12 +162,12 @@
   }
   function handleAppAction(data, appRoot) {
     if(!data||typeof data!=="object")return;
-    if(data.action==="close"){if(appRoot===erudaApp?.root){}else panel.classList.remove("open");return}
+    if(data.action==="close"){return}
     if(data.action==="apply"){applySettings(data.settings);return}
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
     if(data.action==="capture-keybind"){appRoot?.dispatchEvent(new CustomEvent("N3XN_DEXX_SETTINGS_CAPTURE",{detail:{action:data.keyAction}}));return}
-    if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);applyStyle(activeSettings);return}
+    if(data.action==="reset-position"){localStorage.removeItem(F5_KEY);applyStyle(activeSettings);return}
     if(data.action==="warm-monaco"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_WARM_ALL"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
     if(data.action==="monaco-status"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_STATUS"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
     if(data.action==="ready"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};if(data.settings)applySettings(data.settings)}
@@ -192,7 +176,7 @@
     if(!host?.attachShadow)return null;
     let root;
     try{root=host.shadowRoot||host.attachShadow({mode:"closed"})}catch(error){console.warn("[DexX Eruda] Could not create settings Shadow DOM:",error);return null}
-    host.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;overflow:auto!important;background:#080b12!important;box-sizing:border-box;";
+    host.style.cssText="display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:0!important;margin:0!important;background:#080b12!important;box-sizing:border-box!important;";
     const loading=document.createElement("div");loading.textContent="Loading DexX settings…";loading.style.cssText="padding:16px;color:#cbd5e1;font:13px system-ui,sans-serif";root.appendChild(loading);
     const instance={root,dispose:null,kind};
     appInstances.add(instance);
@@ -219,19 +203,18 @@
     let saved={};try{saved=JSON.parse(localStorage.getItem(KEYBINDS_KEY)||"{}")||{}}catch(_){}
     for(const[action,b]of Object.entries(saved)){if(!b||b.code!==event.code||!!b.ctrl!==event.ctrlKey||!!b.alt!==event.altKey||!!b.shift!==event.shiftKey||!!b.meta!==event.metaKey)continue;
       event.preventDefault();
-      if(action==="toggleSettings")toggle();else if(action==="toggleF5"){activeSettings.extraInfo=!activeSettings.extraInfo;renderF5(activeSettings)}else if(action==="reload")location.reload();else if(action==="back")history.back();else if(action==="forward")history.forward();else if(action==="devtools")window.eruda?.show?.();else window.dispatchEvent(new CustomEvent("N3XN_DEXX_ACTION",{detail:{action}}));
+      if(action==="toggleSettings")openDexXTab();else if(action==="toggleF5"){activeSettings.extraInfo=!activeSettings.extraInfo;renderF5(activeSettings)}else if(action==="reload")location.reload();else if(action==="back")history.back();else if(action==="forward")history.forward();else if(action==="devtools")window.eruda?.show?.();else window.dispatchEvent(new CustomEvent("N3XN_DEXX_ACTION",{detail:{action}}));
       break;
     }
   },true);
   window.addEventListener("resize",()=>{applyStyle(activeSettings);});
   window.addEventListener("online",()=>renderF5(activeSettings));window.addEventListener("offline",()=>renderF5(activeSettings));
   const api={
-    open:()=>panel.classList.add("open"),close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,
+    open:openDexXTab,close:()=>{try{window.eruda?.hide?.()}catch(_){}},get:()=>window.__DEXX_SETTINGS__||null,
     mountInto(host){if(!host?.appendChild)return false;erudaApp=mountSettingsApp(host,"eruda");return !!erudaApp},
     unmount(){if(erudaApp){erudaApp.dispose?.();erudaApp.root.replaceChildren();erudaApp=null}}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
-  panelApp=mountSettingsApp(panelAppHost,"floating");
   const syncWindowSettings=()=>{if(window.__DEXX_SETTINGS__)applySettings(window.__DEXX_SETTINGS__)};
   navigator.serviceWorker?.addEventListener("controllerchange",syncWindowSettings);
   window.addEventListener("pageshow",syncWindowSettings);
