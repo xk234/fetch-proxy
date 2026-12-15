@@ -5,6 +5,7 @@
  const meta=document.querySelector('meta[name="xk-proxy-target"]');
  if(!meta||!("serviceWorker" in navigator)||typeof Worker!=="function")return;
  let target;try{target=new URL(meta.content)}catch(_){return}
+ const NativeWorker=window.Worker;
  const container=navigator.serviceWorker;
  const nativeControllerGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(container),"controller")?.get;
  const initialProxyController=container.controller;
@@ -26,7 +27,7 @@
  class WorkerFacade extends EventTarget{
   constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
    const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script,record.session||proxySession),scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
-   this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
+   this.worker=new NativeWorker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
    this.worker.addEventListener("message",e=>this.receive(e.data||{},e.ports||[]));
    this.worker.addEventListener("error",e=>this.fail(new Error(e.message||"Service Worker worker failed")));
