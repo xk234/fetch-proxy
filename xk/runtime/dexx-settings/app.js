@@ -1,10 +1,10 @@
-import { render as renderWindow } from "./modules/window.js";
+import { render as renderWindow } from "./modules/window.js?v=4.9.19";
 import { render as renderIdentity } from "./modules/identity-keybinds.js";
 import { render as renderSiteData } from "./modules/site-data.js";
 import { render as renderProxyInfo } from "./modules/proxy-info.js";
 import { render as renderOffline } from "./modules/offline-monaco.js";
-import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.18";
-import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.18";
+import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.19";
+import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.19";
 
 const GLOBAL_KEY="n3xn_dexx_window_defaults_v1";
 const SITE_KEY="n3xn_dexx_site_window_settings_v1";
@@ -30,6 +30,8 @@ export function mountDexXSettings(root,bridge={}) {
   const GLOBAL_READ=(key,fallback)=>{try{return JSON.parse(win.localStorage.getItem(key)||"null")??fallback}catch(_){return fallback}};
   const write=(key,value)=>{try{win.localStorage.setItem(key,JSON.stringify(value))}catch(error){status("Could not save settings: "+error.message)}};
   let global={...defaults,...GLOBAL_READ(GLOBAL_KEY,{})},sites=GLOBAL_READ(SITE_KEY,{})||{},identity=GLOBAL_READ(IDENTITY_KEY,{})||{},keybinds=GLOBAL_READ(KEYBINDS_KEY,{})||{};
+  // Existing saved "allow" was the only prior WebRTC policy. Move it to Ask once so the new prompt is the safe global default.
+  if(!global.webrtcPolicyVersion){if(global.webrtc==="allow")global.webrtc="ask";global.webrtcPolicyVersion=1;try{win.localStorage.setItem(GLOBAL_KEY,JSON.stringify(global))}catch(_){}}
   let scope="global",captureAction=null,active="window",disposed=false;
   const target=(()=>{try{return new URL(bridge.target||doc.querySelector('meta[name="xk-proxy-target"]')?.content||win.location.href).href}catch(_){return win.location.href}})();
   const siteKey=(()=>{try{return new URL(target).hostname.toLowerCase()}catch(_){return win.location.hostname}})();
