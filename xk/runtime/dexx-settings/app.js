@@ -53,4 +53,4 @@ window.addEventListener("keydown",event=>{if(!captureAction)return;event.prevent
 window.addEventListener("message",event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")window.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:event.data}))});
 window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_SETTINGS_CAPTURE"){captureAction=event.data.action;status("Press a key combination…")}});
 render("window");
-post({action:"ready",target,settings:ctx.effective()});
+post({action:"ready",target,settings:ctx.effective(),identity,keybinds});
