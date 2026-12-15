@@ -60,7 +60,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
       </div>
       <div class="ep-toolbar ep-hidden" data-visual-tools>
-        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
+        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><button type="button" data-action="toggle-drag" aria-pressed="true">Drag: on</button><label>Highlights <input type="checkbox" data-highlight-toggle checked></label><label>Blend <input type="range" data-highlight-strength min="0" max="50" value="16"></label><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
         <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
@@ -356,6 +356,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         else if (action === "apply-visual") applyVisual();
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
+        else if (action === "toggle-drag") {const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.textContent="Drag: "+(enabled?"on":"off");visualEditor?.setDragEnabled(enabled)}
         else if (action === "listeners") applyListenerTracking(!listenerTracking);
         else if (action === "blocksi") {
           const enabled = !blocksiObserver;
@@ -413,13 +414,15 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     code.addEventListener("blur", () => remember(getCode()));
     visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
     visual.addEventListener("blur", () => remember(visual.innerHTML));
-    const drawColorInput=$("[data-draw-color]"),drawWidthInput=$("[data-draw-width]");
+    const drawColorInput=$("[data-draw-color]"),drawWidthInput=$("[data-draw-width]"),highlightToggle=$("[data-highlight-toggle]"),highlightStrength=$("[data-highlight-strength]");
     drawColorInput.addEventListener("input",()=>visualEditor?.setDrawColor(drawColorInput.value));
     drawWidthInput.addEventListener("input",()=>visualEditor?.setDrawWidth(drawWidthInput.value));
+    highlightToggle.addEventListener("change",()=>visualEditor?.setHighlightEnabled(highlightToggle.checked));
+    highlightStrength.addEventListener("input",()=>visualEditor?.setHighlightStrength(highlightStrength.value));
     const initial = snapshot();
     baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
     visualEditor=createVisualEditor({visual,win,onChange:(html,label)=>{setCode(html)},onStatus:setStatus,isProtected:node=>isProtected(node)});
-    visualEditor.setDrawColor(drawColorInput.value);visualEditor.setDrawWidth(drawWidthInput.value);
+    visualEditor.setDrawColor(drawColorInput.value);visualEditor.setDrawWidth(drawWidthInput.value);visualEditor.setHighlightEnabled(highlightToggle.checked);visualEditor.setHighlightStrength(highlightStrength.value);
     this.ensureMonaco = () => {
       if (editor || !loadMonaco || disposed) return;
       const currentValue = getCode();
