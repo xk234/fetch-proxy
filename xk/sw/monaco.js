@@ -6,7 +6,7 @@
  const BASE="https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/";
  const LIST="https://data.jsdelivr.com/v1/package/npm/monaco-editor@"+VERSION+"/flat";
  const CACHE="dexx-monaco-package-"+VERSION; // Shared persistent CacheStorage for Monaco + Eruda runtime assets.
- const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css","/js/penguin-eruda.js","/xk/runtime/dexx-f5-overlay.js","/xk/runtime/dexx-cursor.js","/xk/runtime/dexx-settings/app.js","/xk/runtime/dexx-settings/app.css","/xk/runtime/dexx-settings/modules/f5-cursor.js","/xk/runtime/dexx-settings/modules/window.js","/xk/runtime/dexx-settings/modules/identity-keybinds.js","/xk/runtime/dexx-settings/modules/site-data.js","/xk/runtime/dexx-settings/modules/proxy-info.js","/xk/runtime/dexx-settings/modules/offline-monaco.js"];
+ const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css","/js/penguin-eruda.js","/xk/runtime/dexx-f5-overlay.js","/xk/runtime/dexx-cursor.js","/xk/runtime/dexx-settings/app.js","/xk/runtime/dexx-settings/app.css","/xk/runtime/dexx-settings/modules/f5-cursor.js","/xk/runtime/dexx-settings/modules/window.js","/xk/runtime/dexx-settings/modules/identity-keybinds.js","/xk/runtime/dexx-settings/modules/site-data.js","/xk/runtime/dexx-settings/modules/proxy-info.js","/xk/runtime/dexx-settings/modules/offline-monaco.js","/xk/runtime/dexx-eruda-appearance.js","/xk/runtime/dexx-settings/modules/eruda-ui.js"];
  const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
  const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
  const CORE=[
