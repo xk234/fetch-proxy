@@ -6,7 +6,7 @@
  const languages=[["en-US","English (United States)"],["en-GB","English (United Kingdom)"],["en-CA","English (Canada)"],["es-ES","Spanish"],["fr-FR","French"],["de-DE","German"],["pt-BR","Portuguese"],["ja-JP","Japanese"],["ko-KR","Korean"],["zh-CN","Chinese (Simplified)"],["auto","Browser default"]];
  const regions=["US","GB","CA","AU","NZ","IE","IN","MX","BR","FR","DE","ES","JP","KR","TW","CN","NL","SE","NO","SG"];
  const profiles=[["auto","Auto-detect"],["chromebook","Chromebook"],["laptop","Laptop"],["pc","PC / desktop"],["phone","Phone"],["tablet","Tablet"],["windows","Windows desktop"]];
- const target=(()=>{try{return new URL(window.__XK_PROXY__?.target||location.href).origin}catch(_){return location.origin}})();
+ const target=(()=>{try{const meta=document.querySelector('meta[name="xk-proxy-target"]');return new URL(meta?.content||window.__XK_PROXY__?.target||location.href).origin}catch(_){return location.origin}})();
  const siteKey=(()=>{try{return new URL(target).hostname.toLowerCase()}catch(_){return target}})();
  const read=async key=>{try{return JSON.parse(nativeStorage.getItem(key)||"null")}catch(_){return null}};
  const write=async(key,value)=>{nativeStorage.setItem(key,JSON.stringify(value));};
