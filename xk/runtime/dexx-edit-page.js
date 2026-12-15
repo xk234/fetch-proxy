@@ -82,7 +82,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const $ = (selector) => root.querySelector(selector);
     const codeSurface = () => this.codeHost || code;
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]"), work = $(".ep-work");
-    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false, storageMounted = false;
+    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, historyBytes=0, blocksiObserver = null, listenerTracking = false, storageMounted = false;
     let baseline = "", disposed = false, liveKeyCounter=0;\n    const liveKeys=new WeakMap(),liveNodesByKey=new Map();
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
     const defineThemeForEditPage = (targetWindow) => {
@@ -187,8 +187,9 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const remember = (value) => {
       if (historyIndex >= 0 && history[historyIndex] === value) return;
       history = history.slice(0, historyIndex + 1);
-      history.push(value);
-      if (history.length > 40) history.shift();
+      historyBytes=history.reduce((n,item)=>n+item.length*2,0);
+      history.push(value);historyBytes+=value.length*2;
+      while((history.length>20||historyBytes>5*1024*1024)&&history.length>1){historyBytes-=history.shift().length*2}
       historyIndex = history.length - 1;
     };
     const setCode = (value) => {
@@ -391,7 +392,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     drawWidthInput.addEventListener("input",()=>visualEditor?.setDrawWidth(drawWidthInput.value));
     const initial = snapshot();
     baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
-    visualEditor=createVisualEditor({visual,win,onChange:(html,label)=>{setCode(html);remember(html)},onStatus:setStatus,isProtected:node=>isProtected(node)});
+    visualEditor=createVisualEditor({visual,win,onChange:(html,label)=>{setCode(html)},onStatus:setStatus,isProtected:node=>isProtected(node)});
     visualEditor.setDrawColor(drawColorInput.value);visualEditor.setDrawWidth(drawWidthInput.value);
     this.ensureMonaco = () => {
       if (editor || !loadMonaco || disposed) return;
