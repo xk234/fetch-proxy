@@ -26,7 +26,7 @@
   rootHost.dataset.dexxOwned = "settings-host";
   const shadow = rootHost.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
-  style.textContent = `:host{all:initial;color-scheme:dark}.f5{position:fixed;z-index:2147483645;overflow:auto;white-space:pre-wrap;touch-action:none;user-select:none;cursor:grab;box-sizing:border-box}.f5:active{cursor:grabbing}.f5[hidden]{display:none}`;
+  style.textContent = `:host{all:initial;color-scheme:dark}.f5{position:fixed;z-index:2147483647;overflow:auto;white-space:pre-wrap;touch-action:none;user-select:none;cursor:grab;box-sizing:border-box}.f5:active{cursor:grabbing}.f5[hidden]{display:none}`;
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
   shadow.append(style,f5);
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
@@ -35,7 +35,7 @@
   let f5Overlay=null,cursorController=null,webRtcController=null,f5Anchor=null,f5AnchorTimer=0,f5AnchorRaf=0,f5Hover=false,erudaShadowObserver=null,observedErudaShadow=null;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.19").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.21").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
