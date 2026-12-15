@@ -11,3 +11,16 @@
 .field input[type=range],.check input{accent-color:#39ff14}
 #tabs button[aria-selected=true],.scope button[aria-pressed=true],.actions button.primary{border-color:#39ff14;color:#c8ffd5;background:#0d2112}
 .note{color:#69a87b}
+
+/* Theme tokens are shared with Eruda, Edit Page and Monaco. */
+.dexx-settings-app{background:var(--n3xn-eruda-bg,#020704)!important;color:var(--n3xn-eruda-text,#c8ffd5)!important;font-family:var(--n3xn-eruda-font,ui-monospace,monospace)!important}
+.dexx-settings-app .top,.dexx-settings-app #tabs,.dexx-settings-app #status,.dexx-settings-app .status{background:var(--n3xn-eruda-panel,#050d08)!important;border-color:var(--n3xn-eruda-border,#174b27)!important;color:var(--n3xn-eruda-text,#c8ffd5)!important}
+.dexx-settings-app .top strong,.dexx-settings-app .section h3,.dexx-settings-app .range-head output{color:var(--n3xn-eruda-accent,#39ff14)!important}
+.dexx-settings-app .section{background:var(--n3xn-eruda-surface,#09170d)!important;border-color:var(--n3xn-eruda-border,#174b27)!important;border-radius:var(--n3xn-eruda-radius,8px)!important}
+.dexx-settings-app .field,.dexx-settings-app .check{color:var(--n3xn-eruda-text,#c8ffd5)!important}
+.dexx-settings-app .field input:not([type=checkbox]):not([type=range]),.dexx-settings-app .field select,.dexx-settings-app .field textarea{background:var(--n3xn-eruda-code,#010503)!important;color:var(--n3xn-eruda-text,#c8ffd5)!important;border-color:var(--n3xn-eruda-border,#174b27)!important}
+.dexx-settings-app button,.dexx-settings-app .keybind button{background:var(--n3xn-eruda-surface,#09170d)!important;color:var(--n3xn-eruda-text,#c8ffd5)!important;border-color:var(--n3xn-eruda-border,#174b27)!important}
+.dexx-settings-app button[aria-selected=true],.dexx-settings-app button[aria-pressed=true],.dexx-settings-app button.primary{background:var(--n3xn-eruda-raised,#0d2112)!important;border-color:var(--n3xn-eruda-accent,#39ff14)!important;color:var(--n3xn-eruda-accent,#39ff14)!important}
+.dexx-settings-app input[type=range],.dexx-settings-app input[type=checkbox]{accent-color:var(--n3xn-eruda-accent,#39ff14)!important}
+.dexx-settings-app .note,.dexx-settings-app .top small{color:var(--n3xn-eruda-muted,#69a87b)!important}
+.dexx-settings-app .mono,.dexx-settings-app pre{background:var(--n3xn-eruda-code,#010503)!important;color:var(--n3xn-eruda-text,#c8ffd5)!important;border-color:var(--n3xn-eruda-border,#174b27)!important}
