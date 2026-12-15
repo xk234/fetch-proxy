@@ -32,7 +32,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         .n3xn-edit-page .ep-top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24));flex-wrap:wrap}
         .n3xn-edit-page .ep-title{font-weight:700;margin-right:auto}.n3xn-edit-page .ep-status{padding:5px 9px;color:inherit;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .n3xn-edit-page .ep-toolbar{display:flex;gap:5px;align-items:center;padding:7px;flex-wrap:wrap;border-bottom:1px solid var(--n3xn-eruda-border,rgba(146,155,168,.24))}
-        .n3xn-edit-page .ep-work{display:flex;flex:1 1 auto;min-height:260px;height:100%;position:relative;overflow:hidden}
+        .n3xn-edit-page .ep-work{display:flex;flex:1 1 0;min-height:260px;height:auto;position:relative;overflow:hidden}
         .n3xn-edit-page .ep-code{position:absolute;inset:0;width:100%;height:100%;min-height:260px;border:0;border-radius:0;resize:none;padding:12px;background:var(--n3xn-eruda-bg,#05070c);color:var(--n3xn-eruda-text,#f2f4f8);font:12px/1.5 ui-monospace,monospace;tab-size:2}
         .n3xn-edit-page .ep-code.penguin-source-monaco{position:relative;inset:auto;display:block;flex:1 1 auto;min-width:0;min-height:260px;height:100%;width:100%;padding:0;overflow:hidden;cursor:text;pointer-events:auto}
         .n3xn-edit-page .ep-visual{position:absolute;inset:0;width:100%;height:100%;overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
