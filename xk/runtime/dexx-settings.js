@@ -51,7 +51,8 @@
     node.addEventListener("pointerup",end);node.addEventListener("pointercancel",end);
   }
   const toggle = () => panel.classList.toggle("open");
-  drag(button,D_KEY,toggle);
+  drag(button,D_KEY,null);
+  button.addEventListener("click",toggle);
   position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});
   const applyStyle = settings => {
     const s=settings||{};
@@ -155,7 +156,7 @@
     if(data.action==="apply"){applySettings(data.settings);return}
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
-    if(data.action==="capture-keybind"){const listener=e=>{if(["Shift","Control","Alt","Meta"].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();window.removeEventListener("keydown",listener,true);event.source.postMessage({type:"N3XN_DEXX_SETTINGS_CAPTURE",action:data.keyAction},location.origin)};window.addEventListener("keydown",listener,true);return}
+    if(data.action==="capture-keybind"){event.source.postMessage({type:"N3XN_DEXX_SETTINGS_CAPTURE",action:data.keyAction},location.origin);return}
     if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);if(data.which==="d")position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});else position(f5,F5_KEY,{x:12,y:innerHeight-100});return}
     if(data.action==="warm-monaco"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_WARM_ALL"});return}
     if(data.action==="monaco-status"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_STATUS"});return}
