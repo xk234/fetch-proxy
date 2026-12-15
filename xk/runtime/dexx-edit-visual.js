@@ -39,7 +39,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  function removeSelected(){const node=selectedElement();if(!node)return false;const parent=node.parentElement;node.remove();selected=null;paintMarks();commit("Delete element");if(parent&&parent!==visual)select(parent);return true}
  function moveNode(node,before){if(!eligible(node)||!before||node===before||node.contains(before))return false;const parent=before.parentNode;if(!parent||!visual.contains(parent))return false;parent.insertBefore(node,before);select(node);commit("Move element");return true}
  function onPointerMove(e){
-  if(drawing){const r=drawing.canvas.getBoundingClientRect(),x=(e.clientX-r.left)*drawing.scaleX,y=(e.clientY-r.top)*drawing.scaleY;const ctx=drawing.ctx;ctx.lineTo(x,y);ctx.stroke();e.preventDefault();return}
+  if(drawing){const r=drawing.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const ctx=drawing.ctx;ctx.lineTo(x,y);ctx.stroke();e.preventDefault();return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<5)return;if(!drag.started){drag.started=true;try{visual.setPointerCapture(e.pointerId)}catch(_){}}const target=safeTarget(elementAt(e.clientX,e.clientY));if(!target||target===drag.node||drag.node.contains(target))return;const r=target.getBoundingClientRect(),before=e.clientY<r.top+r.height/2?target:target.nextSibling;if(before!==drag.node&&before!==drag.node.nextSibling)target.parentNode.insertBefore(drag.node,before);paintMarks();e.preventDefault();return}
   const next=safeTarget(elementAt(e.clientX,e.clientY));if(next!==hovered){hovered=next;paintMarks()}
  }
@@ -55,7 +55,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   wrapper.style.width=rect.width+"px";wrapper.style.height=rect.height+"px";wrapper.appendChild(canvas);
   const ctx=canvas.getContext("2d");ctx.scale(canvas.width/rect.width,canvas.height/rect.height);ctx.strokeStyle=drawColor;ctx.lineWidth=drawWidth;ctx.lineCap="round";ctx.lineJoin="round";
   const p=canvas.getBoundingClientRect();ctx.beginPath();ctx.moveTo(e.clientX-p.left,e.clientY-p.top);ctx.stroke();
-  drawing={canvas,ctx,wrapper,scaleX:canvas.width/p.width,scaleY:canvas.height/p.height};canvas.setPointerCapture?.(e.pointerId);return true;
+  drawing={canvas,ctx,wrapper};canvas.setPointerCapture?.(e.pointerId);return true;
  }
  const onClick=e=>{
   if(drawMode){e.preventDefault();e.stopPropagation();return}
