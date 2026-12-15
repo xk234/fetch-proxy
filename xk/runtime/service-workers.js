@@ -5,7 +5,7 @@
  const meta=document.querySelector('meta[name="xk-proxy-target"]');
  if(!meta||!("serviceWorker" in navigator)||typeof Worker!=="function")return;
  let target;try{target=new URL(meta.content)}catch(_){return}
- const container=navigator.serviceWorker,nativeFetch=window.fetch.bind(window);
+ const container=navigator.serviceWorker;
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,regs=new Map(),workers=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
@@ -66,7 +66,17 @@
   if(!result.handled)return null;if(result.error)throw new TypeError("Service Worker fetch handler failed: "+result.error);
   return new Response(result.body,{status:result.status,statusText:result.statusText,headers:result.headers})
  };
- window.fetch=async function(input,init){const req=input instanceof Request?new Request(input,init):new Request(input,init),reg=matching();if(!reg?.active)return nativeFetch(input,init);const response=await workerFetch(reg,req);return response||nativeFetch(input,init)};
+ container.addEventListener("message",async event=>{
+  const d=event.data||{};if(d.type!=="DEXX_VIRTUAL_SW_FETCH")return;
+  const port=event.ports?.[0];if(!port)return;
+  const reg=matching();if(!reg?.active){port.postMessage({handled:false});return}
+  try{
+   const r=d.request,req=new Request(r.url,{method:r.method,headers:r.headers,body:r.body||undefined,mode:"cors",redirect:r.redirect||"follow",cache:r.cache||"default"});
+   const response=await workerFetch(reg,req);if(!response){port.postMessage({handled:false});return}
+   const body=await response.arrayBuffer();
+   port.postMessage({handled:true,status:response.status,statusText:response.statusText,headers:[...response.headers],body},[body]);
+  }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}
+ });
  const restore=async()=>{for(const rec of load()){if(rec?.target!==target.href||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController()};
  const ready=restore().then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
  const define=(name,value)=>{try{Object.defineProperty(container,name,{configurable:true,value})}catch(e){console.warn("[DexX SW] API shim unavailable:",name,e)}};
