@@ -6,19 +6,19 @@ Static deployment for `https://dexxf.pages.dev`. No Pages Functions or Workers.
 DexX-compatible target routes remain supported. Each selected target receives a random session ID. Session records bind target URL and upstream origin to Service Worker client IDs. Explicit fetch, popup, and link routes carry the session ID and exact upstream URL. Popups receive independent session IDs, so opening another target does not retarget the parent tab.
 
 ## Runtime layout
-- \`xk/sw/\`: route parsing, session persistence, request construction, HTML injection, error responses, lifecycle.
-- \`xk/runtime/session.js\`: \`window.__XK_PROXY__\` metadata and route helpers.
-- \`xk/runtime/storage/\`: origin-keyed local/session storage, IndexedDB, OPFS, script cookie jar, CacheStorage, BroadcastChannel.
-- \`xk/runtime/network.js\`: fetch/XHR/sendBeacon, links, forms, popups, Worker and SharedWorker routing.
-- \`xk/runtime/worker.js\`: worker-side IndexedDB, OPFS, CacheStorage, BroadcastChannel, and fetch partitioning.
-- \`xk/errors/\`: animated HTML failure console with trace, copy, and retry controls.
-- \`js/\` and \`eruda/\`: N3XN Eruda runtime files copied from \`xk234/n3xn-vfs\` branch \`beta\`.
+- `xk/sw`: route parsing, session persistence, request construction, HTML injection, error responses, lifecycle.
+- `xk/runtime/session.js`: `window.__XK_PROXY__` metadata and route helpers.
+- `xk/runtime/storage`: origin-keyed local/session storage, IndexedDB, OPFS, script cookie jar, CacheStorage, BroadcastChannel.
+- `xk/runtime/network.js`: fetch/XHR/sendBeacon, links, forms, popups, Worker and SharedWorker routing.
+- `xk/runtime/worker.js`: worker-side IndexedDB, OPFS, CacheStorage, BroadcastChannel, and fetch partitioning.
+- `xk/errors/`: animated HTML failure console with trace, copy, and retry controls.
+- `js/` and `eruda/`: N3XN Eruda runtime files copied from `xk234/n3xn-vfs` branch `beta`.
 
 ## HTML injection policy
-The Service Worker injects runtime scripts and a target-aware base route into HTML documents. Upstream JavaScript and CSS source bodies are not rewritten. The injected document contains a \`xk-proxy-runtime-notes\` template and exposes \`window.__XK_PROXY__\`.
+The Service Worker injects runtime scripts and a target-aware base route into HTML documents. Upstream JavaScript and CSS source bodies are not rewritten. The injected document contains a `xk-proxy-runtime-notes` template and exposes `window.__XK_PROXY__`.
 
 ## Isolation boundary
-The injected runtime partitions localStorage, sessionStorage, IndexedDB names, OPFS directories, CacheStorage names, BroadcastChannel names, script-visible \`document.cookie\`, Web Locks, and instrumented Worker/SharedWorker contexts by upstream origin. Site Service Workers use an origin-partitioned virtual compatibility runtime. Classic scripts run in dedicated worker contexts; install, activate, message, and fetch events are bridged, and fetch handlers can respond to proxied page fetches. CacheStorage, IndexedDB, OPFS, and worker fetch are partitioned by upstream origin. Registrations persist per upstream origin and scope. This is best-effort compatibility, not a native ServiceWorkerGlobalScope: module Service Workers, push/background sync, navigation preload, browser-managed offline startup, full Client/WindowClient APIs, opaque response fidelity, and streaming or very large request/response bodies are not fully supported. The virtual runtime runs while a proxied page is open and cannot provide true browser/OS background execution or control an installed PWA outside the proxy.
+The injected runtime partitions localStorage, sessionStorage, IndexedDB names, OPFS directories, CacheStorage names, BroadcastChannel names, script-visible `document.cookie`, Web Locks, and instrumented Worker/SharedWorker contexts by upstream origin. Site Service Workers use an origin-partitioned virtual compatibility runtime. Classic scripts run in dedicated worker contexts; install, activate, message, and fetch events are bridged, and fetch handlers can respond to proxied page fetches. CacheStorage, IndexedDB, OPFS, and worker fetch are partitioned by upstream origin. Registrations persist per upstream origin and scope. This is best-effort compatibility, not a native ServiceWorkerGlobalScope: module Service Workers, push/background sync, navigation preload, browser-managed offline startup, full Client/WindowClient APIs, opaque response fidelity, and streaming or very large request/response bodies are not fully supported. The virtual runtime runs while a proxied page is open and cannot provide true browser/OS background execution or control an installed PWA outside the proxy.
 
 The virtual Service Worker layer is not a browser-native origin boundary. Server-issued \`Set-Cookie\` cannot be read through ordinary Fetch, and browser-managed storage or APIs that run before/in uninstrumented contexts are not fully virtualized. The transport remains native Fetch and subject to upstream CORS. Do not treat this static mode as a complete security boundary or as full Scramjet compatibility.
 
