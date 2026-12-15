@@ -83,7 +83,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const codeSurface = () => this.codeHost || code;
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]"), work = $(".ep-work");
     let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false, storageMounted = false;
-    let baseline = "", disposed = false;
+    let baseline = "", disposed = false, liveKeyCounter=0;\n    const liveKeys=new WeakMap(),liveNodesByKey=new Map();
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
     const defineThemeForEditPage = (targetWindow) => {
       const monaco = targetWindow.monaco;
@@ -174,6 +174,12 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     applyListenerTracking(listenerPref);
     const snapshot = () => {
       const clone = doc.body.cloneNode(true);
+      const liveElements=Array.from(doc.body.querySelectorAll("*")),cloneElements=Array.from(clone.querySelectorAll("*"));
+      for(let i=0;i<Math.min(liveElements.length,cloneElements.length);i++){
+        const live=liveElements[i];let key=liveKeys.get(live);
+        if(!key){key="ep"+(++liveKeyCounter).toString(36);liveKeys.set(live,key)}
+        liveNodesByKey.set(key,live);cloneElements[i].setAttribute("data-ep-live-key",key);
+      }
       clone.querySelectorAll("[data-eruda],.eruda-container,.eruda-entry-btn,[data-n3xn-edit-page-ui]").forEach(node => node.remove());
       clone.querySelectorAll("script").forEach(node => node.remove());
       return clone.innerHTML;
@@ -220,12 +226,12 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const syncElementAttributes = (live, target) => {
       const tag = String(live.localName || "").toLowerCase();
       Array.from(live.attributes).forEach(attr => {
-        if (preserveLiveResourceAttribute(tag, attr.name)) return;
+        if (attr.name === "data-ep-live-key" || preserveLiveResourceAttribute(tag, attr.name)) return;
         if (!target.hasAttributeNS(attr.namespaceURI, attr.localName))
           live.removeAttributeNS(attr.namespaceURI, attr.localName);
       });
       Array.from(target.attributes).forEach(attr => {
-        if (preserveLiveResourceAttribute(tag, attr.name)) return;
+        if (attr.name === "data-ep-live-key" || preserveLiveResourceAttribute(tag, attr.name)) return;
         if (live.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value)
           live.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
       });
@@ -245,22 +251,24 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const targetChildren = Array.from(target.childNodes).filter(node =>
         !(node.nodeType === 1 && node.localName === "script")
       );
-      const liveChildren = Array.from(live.childNodes);
-      let cursor = 0;
-      for (const targetChild of targetChildren) {
-        while (cursor < liveChildren.length && isProtected(liveChildren[cursor])) cursor++;
-        const current = liveChildren[cursor] || null;
-        if (current && sameNodeKind(current, targetChild)) {
-          patchNode(current, targetChild);
-          cursor++;
-        } else {
-          live.insertBefore(doc.importNode(targetChild, true), current);
+      let cursor=live.firstChild;
+      for(const targetChild of targetChildren){
+        while(cursor&&isProtected(cursor))cursor=cursor.nextSibling;
+        const key=targetChild.nodeType===1?targetChild.getAttribute("data-ep-live-key"):null;
+        const keyed=key?liveNodesByKey.get(key):null;
+        let current=keyed&&keyed.isConnected&&sameNodeKind(keyed,targetChild)&&!isProtected(keyed)?keyed:null;
+        if(current){
+          if(current.parentNode!==live||current!==cursor)live.insertBefore(current,cursor);
+          patchNode(current,targetChild);current.removeAttribute("data-ep-live-key");cursor=current.nextSibling;
+        }else if(cursor&&sameNodeKind(cursor,targetChild)){
+          current=cursor;patchNode(current,targetChild);current.removeAttribute?.("data-ep-live-key");cursor=current.nextSibling;
+        }else{
+          const inserted=doc.importNode(targetChild,true);
+          inserted.nodeType===1&&inserted.removeAttribute("data-ep-live-key");
+          live.insertBefore(inserted,cursor);
         }
       }
-      while (cursor < liveChildren.length) {
-        const stale = liveChildren[cursor++];
-        if (stale.parentNode === live && !isProtected(stale)) stale.remove();
-      }
+      while(cursor){const next=cursor.nextSibling;if(!isProtected(cursor))cursor.remove();cursor=next}
       return true;
     };
     const applyParsedBody = parsedBody => {
@@ -360,7 +368,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         else if (action === "duplicate" || action === "delete" || action === "up" || action === "down") {
           const node = selectedElement();
           if (!node || node === visual) { setStatus("Select an element in Visual mode first."); return; }
-          if (action === "duplicate") node.after(node.cloneNode(true));
+          if (action === "duplicate") {const copy=node.cloneNode(true);copy.querySelectorAll("[data-ep-live-key]").forEach(n=>n.removeAttribute("data-ep-live-key"));copy.removeAttribute("data-ep-live-key");node.after(copy)}
           if (action === "delete") {visualEditor?.removeSelected?.();return;}
           if (action === "up" && node.previousElementSibling) node.parentNode.insertBefore(node, node.previousElementSibling);
           if (action === "down" && node.nextElementSibling) node.parentNode.insertBefore(node.nextElementSibling, node);
