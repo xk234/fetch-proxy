@@ -114,7 +114,7 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const button=(label,action)=>{const b=doc.createElement("button");b.type="button";b.textContent=label;b.dataset.action=action;b.style.cssText="border:1px solid #39ff1466;border-radius:7px;padding:6px 9px;background:#102017;color:#e4ffe9;font:inherit;cursor:pointer";bar.append(b);return b};
  const title=doc.createElement("strong");title.textContent="DexX · On-page";title.style.cssText="padding:0 5px";bar.append(title);
  const editBtn=button("Text: off","edit"),undoBtn=button("Undo","undo"),redoBtn=button("Redo","redo"),dupBtn=button("Duplicate","duplicate"),delBtn=button("Delete","delete");
- button("Add element","add");button("Edit CSS","css");button("Link","link");button("Image","image");button("Text color","color");button("Background","background");button("Hide/show","hide");button("Move up","up");button("Move down","down");button("Finish","finish");
+ button("Add element","add");button("Edit CSS","css");button("Link","link");button("Image","image");button("Text color","color");button("Background","background");button("Hide/show","hide");button("Move up","up");button("Move down","down");button("Apply & close","finish");
  const status=doc.createElement("span");status.style.cssText="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8";bar.append(status);
  const say=s=>{status.textContent=s;onStatus(s)};
  const mark=()=>{body.querySelectorAll('[data-dexx-onpage-selected],[data-dexx-onpage-hover]').forEach(n=>{n.removeAttribute("data-dexx-onpage-selected");n.removeAttribute("data-dexx-onpage-hover")});if(selected?.isConnected)selected.setAttribute("data-dexx-onpage-selected","1")};
