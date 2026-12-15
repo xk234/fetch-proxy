@@ -73,17 +73,11 @@
 const N3XN_MONACO_CDN_BASE = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/";
 
 function getN3xnMonacoBases(_win) {
-  // Prefer the same-origin vendored tree. The root SW serves committed files
-  // first and fills missing paths from the pinned package CDN, so this path
-  // remains stable both before and after the full npm archive is uploaded.
-  const localBase = new URL("monaco/min/", N3XN_VENDOR_BASE).href;
+  // This repository does not vendor the Monaco distribution. Do not probe a
+  // same-origin /monaco/min/ path that is not present in the Pages tree.
+  // Use the pinned AMD package roots directly, in deterministic order.
   return [
-    // Same-origin route is backed by the root service worker and is the
-    // preferred path for both online and offline sessions.
-    localBase,
     "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/",
-    // unpkg serves the same pinned npm package; unlike the old cdnjs URL,
-    // this is a real package-root fallback with the expected /min/vs tree.
     "https://unpkg.com/monaco-editor@0.52.0/min/"
   ];
 }
@@ -103,7 +97,7 @@ function loadN3xnMonaco(win, doc) {
         if (!response.ok) throw new Error("Monaco loader HTTP " + response.status + " at " + base);
         if (type.includes("text/html")) throw new Error("Monaco loader returned HTML at " + base);
         const source = await response.text();
-        if (!source || /^\\s*</.test(source) || !/requirejs|require\\s*=|define\\s*=/.test(source))
+        if (!source || /^\\s*</.test(source) || !/requirejs|require\s*=|define\s*=/.test(source))
           throw new Error("Invalid AMD loader response at " + base);
 
         // A blob script is rejected by many proxied pages' script-src policies
@@ -889,35 +883,9 @@ function installPenguinEruda(doc, openPanel = false) {
         observer.observe(root, { childList: true, subtree: true });
       };
 
-      // Resource rows open a snapshot of the actual live page. Never refetch
-      // the page or individual resources: that can return stale bytes or fail CORS.
-      const openLivePageSource = () => {
-        const doctype = doc.doctype
-          ? "<!DOCTYPE " + doc.doctype.name +
-            (doc.doctype.publicId ? ' PUBLIC "' + doc.doctype.publicId + '"' : "") +
-            (doc.doctype.systemId ? ' "' + doc.doctype.systemId + '"' : "") + ">"
-          : "";
-        const liveHtml = doctype + (doc.documentElement ? doc.documentElement.outerHTML : "");
-        sources._data = { type: "html", val: liveHtml, url: win.location.href, liveSnapshot: true };
-        sources._render();
-        win.eruda.show("sources");
-      };
-      if (resources && resources._$el && resources._$el.get && !resources.__penguinMonacoLinks) {
-        const resourceRoot = resources._$el.get(0);
-        if (resourceRoot) {
-          resources.__penguinMonacoLinks = true;
-          resourceRoot.addEventListener("click", (event) => {
-            const link = event.target && event.target.closest
-              ? event.target.closest(".eruda-js-link,.eruda-css-link")
-              : null;
-            if (!link || !resourceRoot.contains(link)) return;
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-            openLivePageSource();
-          }, true);
-        }
-      }
+      // Leave resource-row navigation to Eruda. Its native Sources handler
+      // selects the clicked JS/CSS resource; forcing every row to the current
+      // document snapshot made individual resource sources impossible to open.
       return true;
     };
 
