@@ -107,7 +107,7 @@
     }catch(_){}
   }
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.8.0";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.0";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
@@ -118,6 +118,7 @@
     const message={type:"N3XN_DEXX_WINDOW_SETTINGS",...s,language,userAgent,targetOrigin:origin,scope:"window"};
     try{navigator.serviceWorker?.controller?.postMessage(message)}catch(_){}
     applyStyle(s);
+    try{window.dispatchEvent(new CustomEvent("N3XN_DEXX_ERUDA_UI_SETTINGS",{detail:s.erudaButton||{}}))}catch(_){}
     window.__DEXX_SETTINGS__=s;
   }
   function handleAppAction(data, appRoot) {
