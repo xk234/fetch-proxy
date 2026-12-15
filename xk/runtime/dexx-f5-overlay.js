@@ -7,6 +7,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  const writePos=p=>{try{win.localStorage.setItem(key,JSON.stringify(p))}catch(_){}};
  const place=()=>{const saved=readPos(),r=node.getBoundingClientRect(),dock=settings.dock||"bottom";const fallback=dock==="top"?{x:12,y:12}:dock==="left"?{x:12,y:win.innerHeight-r.height-12}:dock==="right"?{x:win.innerWidth-r.width-12,y:win.innerHeight-r.height-12}:{x:12,y:win.innerHeight-r.height-12};const p=clamp(Number.isFinite(saved?.x)?saved.x:fallback.x,Number.isFinite(saved?.y)?saved.y:fallback.y);Object.assign(node.style,{left:p.x+"px",top:p.y+"px",right:"auto",bottom:"auto"})};
  const color=(v,f)=>typeof v==="string"&&/^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(v.trim())?v.trim():f;
+ const alphaColor=(v,a)=>{const h=String(v||"").match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!h)return v;let x=h[1];if(x.length===3)x=x.split("").map(ch=>ch+ch).join("");const n=[0,2,4].map(j=>parseInt(x.slice(j,j+2),16));return "rgba("+n.join(",")+","+Math.max(0,Math.min(100,Number(a)))/100+")"};
  function underlayColor(){const r=node.getBoundingClientRect(),x=Math.max(0,Math.min(win.innerWidth-1,r.left+r.width/2)),y=Math.max(0,Math.min(win.innerHeight-1,r.top+r.height/2)),old=node.style.visibility;node.style.visibility="hidden";let el=doc.elementFromPoint(x,y),result="rgb(0,0,0)";node.style.visibility=old;for(let i=0;el&&i<12;i++,el=el.parentElement){const bg=win.getComputedStyle(el).backgroundColor;if(bg&&bg!=="transparent"&&!/rgba\([^)]*,\s*0\s*\)$/.test(bg)){result=bg;break}}return result}
  function oppositeColor(){const m=underlayColor().match(/[\d.]+/g)||[],rgb=m.slice(0,3).map(Number);if(rgb.length<3)return "#fff";return(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])>=Number(settings.contrastThreshold??145)?"#111111":"#ffffff"}
  function render(){
@@ -24,9 +25,9 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
   }
   if(s.fps&&s.f5ShowFps!==false)lines.push("FPS "+fps);
   node.textContent=lines.filter(Boolean).join("\n");
-  node.style.color=(s.f5TextMode||"custom")==="opposite"?oppositeColor():color(s.f5TextColor,"#d9e2ef");
-  node.style.backgroundColor=color(s.f5Background,"rgba(7,11,18,.92)");
-  node.style.opacity=String(Math.max(.1,Math.min(1,Number(s.f5Opacity??100)/100)));
+  node.style.color=alphaColor((s.f5TextMode||"custom")==="opposite"?oppositeColor():color(s.f5TextColor,"#d9e2ef"),s.f5TextOpacity??100);
+  node.style.backgroundColor=alphaColor(color(s.f5Background,"#080b12"),s.f5Opacity??92);
+  node.style.opacity="1";
   node.style.fontFamily=s.f5Font==="custom"?(s.f5CustomFont||"ui-monospace,monospace"):(s.f5Font||"ui-monospace,monospace");
   node.style.fontSize=Math.max(8,Math.min(28,Number(s.f5FontSize??11)))+"px";node.style.fontWeight=String(s.f5FontWeight||600);
   node.style.lineHeight=String(Math.max(1,Math.min(2.4,Number(s.f5LineHeight??1.5))));node.style.letterSpacing=Math.max(-1,Math.min(4,Number(s.f5LetterSpacing??0)))+"px";
