@@ -46,20 +46,20 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       </style>
       <div class="ep-top">
         <span class="ep-title">Edit Page</span>
-        <button type="button" data-mode="code" aria-pressed="true">‹code› Code</button>
-        <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button><button type="button" data-mode="storage" aria-pressed="false">Storage</button>
+        <button type="button" data-mode="code" aria-pressed="false">‹code› Code</button>
+        <button type="button" data-mode="visual" aria-pressed="true">‹visual› Visual</button><button type="button" data-mode="storage" aria-pressed="false">Storage</button>
         <button type="button" data-action="refresh">Refresh snapshot</button><button type="button" data-action="listeners">Track listeners: off</button><button type="button" data-action="blocksi">Blocksi cleanup: off</button><label>Startup logs <select data-diag-limit><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option></select></label><label>Args/log <select data-diag-args><option value="8">8</option><option value="16">16</option><option value="32">32</option></select></label><label>Console history <select data-log-limit><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option><option value="10000">10,000</option></select></label>
         <button type="button" data-action="export">Export HTML</button>
         <button type="button" data-action="undo">Undo</button>
         <button type="button" data-action="redo">Redo</button>
       </div>
-      <div class="ep-toolbar" data-code-tools>
+      <div class="ep-toolbar ep-hidden" data-code-tools>
         <button type="button" data-action="apply-code">Apply code</button>
         <button type="button" data-action="format">Format HTML</button>
         <button type="button" data-action="find">Find</button>
         <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
       </div>
-      <div class="ep-toolbar ep-hidden" data-visual-tools>
+      <div class="ep-toolbar" data-visual-tools>
         <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="on-page">On-page edit</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><button type="button" data-action="toggle-drag" aria-pressed="true">Drag: on</button><label>Highlights <input type="checkbox" data-highlight-toggle checked></label><label>Blend <input type="range" data-highlight-strength min="0" max="50" value="16"></label><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
@@ -82,7 +82,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const $ = (selector) => root.querySelector(selector);
     const codeSurface = () => this.codeHost || code;
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]"), work = $(".ep-work");
-    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, historyBytes=0, blocksiObserver = null, listenerTracking = false, storageMounted = false;
+    let mode = "visual", editable = false, editor = null, history = [], historyIndex = -1, historyBytes=0, blocksiObserver = null, listenerTracking = false, storageMounted = false;
     let baseline = "", disposed = false, liveKeyCounter=0;
     const liveKeys=new WeakMap(),liveNodesByKey=new Map();
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
@@ -364,7 +364,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
-        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;setStatus("On-page editor closed. Changes were applied live.")}}); }
+        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;try{eruda.show("edit-page")}catch(_){}setStatus("On-page editor closed. Changes were applied live.")}}); try{eruda.hide()}catch(_){} }
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
         else if (action === "toggle-drag") {const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.textContent="Drag: "+(enabled?"on":"off");visualEditor?.setDragEnabled(enabled)}
