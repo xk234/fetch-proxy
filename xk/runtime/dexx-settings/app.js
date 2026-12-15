@@ -3,7 +3,7 @@ import { render as renderIdentity } from "./modules/identity-keybinds.js";
 import { render as renderSiteData } from "./modules/site-data.js";
 import { render as renderProxyInfo } from "./modules/proxy-info.js";
 import { render as renderOffline } from "./modules/offline-monaco.js";
-import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.8.0";
+import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.9.0";
 import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.0";
 
 const GLOBAL_KEY="n3xn_dexx_window_defaults_v1";
