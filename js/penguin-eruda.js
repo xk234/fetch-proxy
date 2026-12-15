@@ -70,16 +70,12 @@
   };
 })(typeof window !== "undefined" ? window : null);
 
-const N3XN_MONACO_CDN_BASE = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/";
+const N3XN_MONACO_CDN_BASE = "/monaco/min/";
 
-function getN3xnMonacoBases(_win) {
-  // This repository does not vendor the Monaco distribution. Do not probe a
-  // same-origin /monaco/min/ path that is not present in the Pages tree.
-  // Use the pinned AMD package roots directly, in deterministic order.
-  return [
-    "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/",
-    "https://unpkg.com/monaco-editor@0.52.0/min/"
-  ];
+function getN3xnMonacoBases(win) {
+  const shellWindow = getN3xnShellWindow(win);
+  const origin = shellWindow?.location?.origin || win.location.origin;
+  return [new URL("/monaco/min/", origin).href, "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/"];
 }
 function loadN3xnMonaco(win, doc) {
   if (win.monaco?.editor && win.require?.config)
@@ -890,12 +886,12 @@ function installPenguinEruda(doc, openPanel = false) {
     };
 
     function installDexXErudaTool(win) {
-      if (!win || !win.eruda || win.__n3xnDexXErudaToolInstalled) return false;
+      if (!win || !win.eruda || win.__n3xnDexXErudaToolRegistered || win.eruda._isInit === true) return false;
       const settings = win.__DEXX_FETCHPROXY_SETTINGS__;
       if (!settings || typeof settings.mountInto !== "function") return false;
       try {
         win.eruda.add({
-          name: "DexX",
+          name: "dexx",
           init($el) {
             const host = $el && typeof $el.get === "function" ? $el.get(0) :
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
@@ -911,7 +907,7 @@ function installPenguinEruda(doc, openPanel = false) {
           hide() {},
           destroy() { try { settings.unmount && settings.unmount(); } catch (_) {} }
         });
-        win.__n3xnDexXErudaToolInstalled = true;
+        win.__n3xnDexXErudaToolRegistered = true;
         return true;
       } catch (error) {
         win.console.warn("[DexX Eruda] Could not register settings tool:", error);
@@ -934,8 +930,9 @@ function installPenguinEruda(doc, openPanel = false) {
           if (!win.__n3xnErudaInitPromise) {
             win.__n3xnErudaInitPromise = Promise.resolve().then(() => {
               if (win.eruda._isInit !== true) {
+                const dexxToolRegistered = installDexXErudaTool(win);
                 win.eruda.init({
-                  tool: ["console", "elements", "network", "resources", "sources", "info", "snippets"],
+                  tool: ["console", "elements", "network", "resources", "sources", "info", "snippets", ...(dexxToolRegistered ? ["dexx"] : [])],
                   useShadowDom: true,
                   autoScale: true,
                   defaults: getPenguinErudaPrefs(win),
@@ -969,7 +966,6 @@ function installPenguinEruda(doc, openPanel = false) {
             elementsTool.config.set("overrideEventTarget", true);
           }
           installN3xnErudaEnhancements(win, doc);
-          installDexXErudaTool(win);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
           // Deliberately do NOT call eruda.show(): the floating entry button
           // is the only control that should open the panel.
