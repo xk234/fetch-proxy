@@ -25,13 +25,26 @@
  const clients={get:async id=>id===client.id?client:undefined,matchAll:async()=>[client],claim:async()=>{},openWindow:async url=>{postMessage({type:"open-window",url:new URL(url,target).href});return null}};
  const registration={scope,active:null,installing:null,waiting:null,updateViaCache:"imports",navigationPreload:{enable:async()=>{},disable:async()=>{},getState:async()=>({enabled:false,headerValue:""})},update(){postMessage({type:"update"})},unregister(){postMessage({type:"unregister"})}};
  try{Object.defineProperty(self,"registration",{configurable:true,value:registration});Object.defineProperty(self,"clients",{configurable:true,value:clients})}catch(_){}
+ try{
+  Object.defineProperty(self,"ExtendableEvent",{configurable:true,value:ExtendableEvent});
+  Object.defineProperty(self,"FetchEvent",{configurable:true,value:FetchEvent});
+  class ServiceWorkerGlobalScopeCompat extends EventTarget{static [Symbol.hasInstance](value){return value===self}}
+  class ServiceWorkerRegistrationCompat{static [Symbol.hasInstance](value){return value===registration}}
+  class ClientCompat{static [Symbol.hasInstance](value){return value===client}}
+  class WindowClientCompat extends ClientCompat{static [Symbol.hasInstance](value){return value===client}}
+  Object.defineProperty(self,"ServiceWorkerGlobalScope",{configurable:true,value:ServiceWorkerGlobalScopeCompat});
+  Object.defineProperty(self,"ServiceWorkerRegistration",{configurable:true,value:ServiceWorkerRegistrationCompat});
+  Object.defineProperty(self,"Client",{configurable:true,value:ClientCompat});
+  Object.defineProperty(self,"WindowClient",{configurable:true,value:WindowClientCompat});
+ }catch(_){}
+
  self.skipWaiting=async()=>{};
  nativeAdd("message",async event=>{const d=event.data||{};
-  if(d.type==="lifecycle"){try{await dispatch(d.event,new ExtendableEvent(d.event));postMessage({type:"reply",id:d.id,ok:true})}catch(e){postMessage({type:"reply",id:d.id,error:String(e?.message||e)})}}
+  if(d.type==="lifecycle"){try{if(d.event==="activate")registration.active={state:"activated",scriptURL:script,postMessage:data=>postMessage({type:"client-message",data})};await dispatch(d.event,new ExtendableEvent(d.event));postMessage({type:"reply",id:d.id,ok:true})}catch(e){postMessage({type:"reply",id:d.id,error:String(e?.message||e)})}}
   if(d.type==="fetch"){try{const e=new FetchEvent(d.request);await dispatch("fetch",e);if(!e.handled){postMessage({type:"reply",id:d.id,handled:false});return}const r=await e.responsePromise;if(!(r instanceof Response))throw new TypeError("respondWith must resolve to a Response");const body=await r.arrayBuffer();postMessage({type:"reply",id:d.id,handled:true,status:r.status,statusText:r.statusText,headers:[...r.headers],body},[body])}catch(e){postMessage({type:"reply",id:d.id,handled:true,error:String(e?.message||e)})}}
   if(d.type==="message"){try{const e=new MessageEvent("message",{data:d.data,origin:d.origin||"",ports:[]});await dispatch("message",e)}catch(e){postMessage({type:"worker-error",error:String(e?.message||e)})}}
  });
- try{Object.defineProperty(self,"location",{configurable:true,get:()=>new URL(script)})}catch(_){}
+ try{Object.defineProperty(self,"location",{configurable:true,get:()=>new URL(script)});Object.defineProperty(self,"origin",{configurable:true,get:()=>new URL(target).origin})}catch(_){}
  if(type==="module"){
   import("/xk/runtime/worker.js").then(()=>import(proxyScript)).then(()=>postMessage({type:"ready"})).catch(e=>postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)}));
  }else{
