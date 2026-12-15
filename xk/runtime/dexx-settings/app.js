@@ -59,12 +59,14 @@ export function mountDexXSettings(root,bridge={}) {
   for(const[id,label]of modules){const tab=button(label);tab.dataset.id=id;tab.setAttribute("aria-selected","false");tab.addEventListener("click",()=>render(id));tabs.append(tab)}
   close.addEventListener("click",()=>post({action:"close"}));
   const onKeydown=event=>{if(!captureAction)return;event.preventDefault();event.stopImmediatePropagation();if(event.key==="Escape"){captureAction=null;render("identity");return}if(["Shift","Control","Alt","Meta"].includes(event.key))return;keybinds[captureAction]={code:event.code,ctrl:event.ctrlKey,alt:event.altKey,shift:event.shiftKey,meta:event.metaKey};captureAction=null;ctx.saveKeybinds();render("identity")};
-  const onWindowMessage=event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")win.dispatchEvent(new win.CustomEvent("dexx-monaco-progress",{detail:event.data}));if(event.data?.type==="N3XN_DEXX_SETTINGS_CAPTURE"){captureAction=event.data.action;status("Press a key combination…")}};
+  const onWindowMessage=event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")win.dispatchEvent(new win.CustomEvent("dexx-monaco-progress",{detail:event.data}))};
+  const onCapture=event=>{captureAction=event.detail?.action||null;status("Press a key combination…")};
+  root.addEventListener("N3XN_DEXX_SETTINGS_CAPTURE",onCapture);
   const onServiceWorkerMessage=event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")win.dispatchEvent(new win.CustomEvent("dexx-monaco-progress",{detail:event.data}))};
   win.addEventListener("keydown",onKeydown,true);win.addEventListener("message",onWindowMessage);win.navigator.serviceWorker?.addEventListener("message",onServiceWorkerMessage);
   render("window");
   post({action:"ready",target,settings:ctx.effective(),identity,keybinds});
-  const instance={root,app,ctx,dispose(){if(disposed)return;disposed=true;win.removeEventListener("keydown",onKeydown,true);win.removeEventListener("message",onWindowMessage);win.navigator.serviceWorker?.removeEventListener("message",onServiceWorkerMessage);app.remove();style.remove()}};
+  const instance={root,app,ctx,dispose(){if(disposed)return;disposed=true;win.removeEventListener("keydown",onKeydown,true);win.removeEventListener("message",onWindowMessage);win.navigator.serviceWorker?.removeEventListener("message",onServiceWorkerMessage);root.removeEventListener("N3XN_DEXX_SETTINGS_CAPTURE",onCapture);app.remove();style.remove()}};
   try{Object.defineProperty(root,"__dexxSettingsInstance",{value:instance,configurable:true})}catch(_){}
   return instance;
 }
