@@ -19,8 +19,8 @@
    const nonceAttr=nonce?' nonce="'+String(nonce).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"':"";
    const early=marker+targetMeta+'<script data-xk-service-workers src="/xk/runtime/service-workers.js?v=4.9.28"'+nonceAttr+'></script>';
    const scripts=
-    '<script defer data-xk-dexx-settings src="/xk/runtime/dexx-settings.js?v=4.9.22"'+nonceAttr+'></script>'+
-    '<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js?v=4.9.35"'+nonceAttr+'></script>'+
+    '<script defer data-xk-dexx-settings src="/xk/runtime/dexx-settings.js?v=4.9.36"'+nonceAttr+'></script>'+
+    '<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js?v=4.9.36"'+nonceAttr+'></script>'+
     '<script defer data-xk-proxy-eruda-controls="1" src="/js/eruda-controls.js"'+nonceAttr+'></script>';
    let clean;
    if(/<head\b[^>]*>/i.test(html))clean=html.replace(/<head\b[^>]*>/i,match=>match+early);
