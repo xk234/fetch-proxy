@@ -745,6 +745,9 @@ function installPenguinEruda(doc, openPanel = false) {
                 if (tag === "img" || tag === "source" || tag === "picture") {
                   return ["src", "srcset", "sizes", "crossorigin", "referrerpolicy", "loading", "decoding"].includes(name);
                 }
+                if (tag === "iframe" || tag === "frame") {
+                  return ["src", "srcdoc", "name", "sandbox", "allow", "allowfullscreen", "loading", "referrerpolicy", "credentialless"].includes(name);
+                }
                 if (tag === "video" || tag === "audio") {
                   return ["src", "poster", "preload", "crossorigin"].includes(name);
                 }
@@ -802,8 +805,22 @@ function installPenguinEruda(doc, openPanel = false) {
               };
               patchNode(liveBody, parsed.body);
               cleanBlockedMarkup(doc);
+              // Execute only scripts newly introduced in edited HTML. Existing
+              // live scripts are detected by URL/type/source and are never replayed.
+              const scriptSignature = node => [node.getAttribute("src") || "", node.type || "", node.textContent || ""].join("\n");
+              const existingScripts = new Set(Array.from(doc.scripts, scriptSignature));
+              for (const sourceScript of Array.from(parsed.body.querySelectorAll("script"))) {
+                const signature = scriptSignature(sourceScript);
+                if (existingScripts.has(signature)) continue;
+                existingScripts.add(signature);
+                const script = doc.createElement("script");
+                for (const attr of Array.from(sourceScript.attributes)) script.setAttribute(attr.name, attr.value);
+                if (sourceScript.src) script.src = sourceScript.src;
+                else script.textContent = sourceScript.textContent + "\n//# sourceURL=dexx-sources-added.js";
+                (doc.head || doc.documentElement).appendChild(script);
+              }
               if (parsed.title) doc.title = parsed.title;
-              setStatus("HTML applied in place. Existing nodes, event listeners, form state, loaded scripts, and Eruda UI were preserved where possible. New scripts are not executed.");
+              setStatus("HTML applied in place. Existing frames, nodes, listeners, form state, loaded scripts, and Eruda UI were preserved. Newly added scripts were executed.");
             } else {
               setStatus("This source type is editable, but has no live Apply operation.");
             }
