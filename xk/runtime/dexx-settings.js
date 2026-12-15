@@ -65,6 +65,9 @@
       const coords=dock==="bottom-left"?{x:12,y:innerHeight-rect.height-12}:dock==="top-right"?{x:innerWidth-rect.width-12,y:64}:dock==="top-left"?{x:12,y:64}:dock==="left"?{x:12,y:innerHeight/2-rect.height/2}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight/2-rect.height/2}:{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12};
       position(button,D_KEY,coords);
     }
+    if(document.body){document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"auto";document.body.style.willChange=s.graphics==="performance"?"transform":"auto";document.body.style.contain=s.graphics==="performance"?"paint":"";document.body.style.transform=s.graphics==="quality"?"translateZ(0)":"";}
+    if(s.language&&s.language!=="auto")document.documentElement.lang=s.language;
+    if(s.region)document.documentElement.dataset.dexxRegion=s.region;
     renderF5(s);
     applyIdentity(s);
     applyDevice(s);
@@ -113,10 +116,16 @@
       chromebook:["Linux x86_64","Google Inc.",0,"Mozilla/5.0 (X11; CrOS x86_64 130.0.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"],
       windows:["Win32","Google Inc.",0,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"]
     };
-    const key=settings.deviceProfile||"auto";if(key==="auto")return;const p=profiles[key];if(!p)return;
-    for(const [name,value] of [["platform",p[0]],["vendor",p[1]],["maxTouchPoints",p[2]],["userAgent",settings.userAgent||p[3]],["appVersion",(settings.userAgent||p[3]).slice(8)]])try{Object.defineProperty(navigator,name,{configurable:true,get:()=>value})}catch(_){}
-    if(settings.language&&settings.language!=="auto")try{Object.defineProperty(navigator,"language",{configurable:true,get:()=>settings.language});Object.defineProperty(navigator,"languages",{configurable:true,get:()=>[settings.language,settings.language.split("-")[0]]})}catch(_){}
+    const key=settings.deviceProfile||"auto",p=profiles[key];
+    const customUa=String(settings.userAgent||"").trim().slice(0,512),ua=customUa||(p&&p[3]);
+    const set=(name,value)=>{try{Object.defineProperty(navigator,name,{configurable:true,get:()=>value})}catch(_){}};
+    const restore=name=>{try{delete navigator[name]}catch(_){}};
+    if(p){set("platform",p[0]);set("vendor",p[1]);set("maxTouchPoints",p[2])}else{for(const name of ["platform","vendor","maxTouchPoints"])restore(name)}
+    if(ua){set("userAgent",ua);set("appVersion",ua.slice(8))}else{restore("userAgent");restore("appVersion")}
+    if(settings.language&&settings.language!=="auto"){set("language",settings.language);set("languages",[settings.language,settings.language.split("-")[0]])}else{restore("language");restore("languages")}
   }
+  const identityObserver=new MutationObserver(()=>applyIdentity(activeSettings));
+  identityObserver.observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href","rel"]});
   const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia};
   function applyWebRTC(allow) {
     try{if(allow){if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});if(originalRtc.getUserMedia&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia}
