@@ -4,13 +4,14 @@ import { render as renderSiteData } from "./modules/site-data.js";
 import { render as renderProxyInfo } from "./modules/proxy-info.js";
 import { render as renderOffline } from "./modules/offline-monaco.js";
 import { render as renderF5Cursor } from "./modules/f5-cursor.js?v=4.8.0";
+import { render as renderErudaUI } from "./modules/eruda-ui.js?v=4.9.0";
 
 const GLOBAL_KEY="n3xn_dexx_window_defaults_v1";
 const SITE_KEY="n3xn_dexx_site_window_settings_v1";
 const IDENTITY_KEY="n3xn_dexx_identity_overrides_v1";
 const KEYBINDS_KEY="n3xn_dexx_keybinds_v1";
 const F5_POSITION_KEY="n3xn_dexx_f5_position_v1";
-const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,f5ShowHeading:true,f5ShowTitle:true,f5ShowLocation:true,f5ShowViewport:true,f5ShowNetwork:true,f5ShowLanguage:true,f5ShowWebRTC:true,f5ShowCloak:true,f5ShowFps:true,f5TextMode:"custom",f5TextColor:"#d9e2ef",f5TextOpacity:100,f5ContrastThreshold:145,f5OppositeStrength:0,f5Background:"#080b12",f5Opacity:92,f5Font:"ui-monospace,monospace",f5FontSize:11,f5FontWeight:600,f5LineHeight:1.5,f5LetterSpacing:0,f5TextShadow:true,f5TextShadowValue:"0 1px 3px #000",f5BorderColor:"#ff5268",f5BorderWidth:1,f5BorderStyle:"solid",f5Shape:"rounded",f5Radius:9,f5Padding:9,f5PaddingX:12,f5Fit:"content",f5MaxHeight:40,f5Shadow:true,f5ShadowValue:"0 6px 24px #0008",f5Blur:0,f5Wrap:true,cursor:{enabled:false,url:"",size:32,opacity:100,hotspotX:0,hotspotY:0,rotation:0,blend:"normal"},deviceProfile:"auto",userAgent:"",titleOverride:"",faviconOverride:""};
+const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,f5ShowHeading:true,f5ShowTitle:true,f5ShowLocation:true,f5ShowViewport:true,f5ShowNetwork:true,f5ShowLanguage:true,f5ShowWebRTC:true,f5ShowCloak:false,f5ShowFps:true,f5DestinationLimit:28,f5TextMode:"custom",f5TextColor:"#258bff",f5TextOpacity:100,f5ContrastThreshold:145,f5OppositeStrength:0,f5Background:"#03070c",f5Opacity:76,f5Font:"system-ui,sans-serif",f5FontSize:12,f5FontWeight:600,f5LineHeight:1.4,f5LetterSpacing:0,f5TextShadow:true,f5TextShadowValue:"0 1px 3px #000",f5BorderColor:"#ff5268",f5BorderWidth:1,f5BorderStyle:"solid",f5Shape:"rounded",f5Radius:9,f5Padding:9,f5PaddingX:12,f5Fit:"content",f5MaxHeight:40,f5Shadow:true,f5ShadowValue:"0 6px 24px #0008",f5Blur:12,f5Wrap:true,erudaButton:{enabled:true,height:70,transparency:96,size:48,opacity:100,radius:14,offset:12,background:"#101827",iconColor:"#258bff",borderColor:"#344b6a",borderWidth:1,shadow:true,rememberPosition:true,position:"bottom-right",panelBackground:"#070b13",accent:"#258bff",blur:12},cursor:{enabled:false,url:"",size:32,opacity:100,hotspotX:0,hotspotY:0,rotation:0,blend:"normal"},deviceProfile:"auto",userAgent:"",titleOverride:"",faviconOverride:""};
 
 export function mountDexXSettings(root,bridge={}) {
   if(!root?.appendChild)throw new TypeError("DexX settings require a ShadowRoot or element.");
@@ -54,7 +55,7 @@ export function mountDexXSettings(root,bridge={}) {
     saveKeybinds(){write(KEYBINDS_KEY,keybinds);post({action:"keybinds",keybinds});status("Saved global keyboard shortcuts")},
     resetPosition(){try{win.localStorage.removeItem(F5_POSITION_KEY)}catch(_){}post({action:"reset-position",which:"f5"});status("Reset F5 overlay position")}
   };
-  const modules=[["window","Window Settings",renderWindow],["identity","Identity & Keybinds",renderIdentity],["site","Site Data",renderSiteData],["proxy","Proxy Info",renderProxyInfo],["offline","Offline & Monaco",renderOffline],["f5cursor","F5 & Cursor",renderF5Cursor]];
+  const modules=[["window","Window Settings",renderWindow],["identity","Identity & Keybinds",renderIdentity],["site","Site Data",renderSiteData],["proxy","Proxy Info",renderProxyInfo],["offline","Offline & Monaco",renderOffline],["f5cursor","F5 & Cursor",renderF5Cursor],["erudaui","Eruda Appearance",renderErudaUI]];
   function render(id){active=id;const page=el("div",{class:"module"});content.replaceChildren(page);const mod=modules.find(x=>x[0]===id);if(mod)try{mod[2](page,ctx)}catch(error){page.append(el("pre",{class:"danger"},error.message||error))}for(const tab of tabs.children)tab.setAttribute("aria-selected",String(tab.dataset.id===id))}
   for(const[id,label]of modules){const tab=button(label);tab.dataset.id=id;tab.setAttribute("aria-selected","false");tab.addEventListener("click",()=>render(id));tabs.append(tab)}
   close.hidden=bridge.hideClose===true;
