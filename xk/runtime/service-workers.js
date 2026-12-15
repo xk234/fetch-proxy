@@ -26,7 +26,7 @@
  const syncController=()=>{const next=matching()?.active||null;if(next!==controller){controller=next;container.dispatchEvent(new Event("controllerchange"))}};
  class WorkerFacade extends EventTarget{
   constructor(record){super();this.record=record;this.scriptURL=record.script;this.state="installing";this.onstatechange=null;this.pending=new Map();this.seq=0;this.worker=null;
-   const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script,record.session||proxySession),scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
+   const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.scriptLoadURL||record.script,record.session||proxySession),scriptLoadURL:record.scriptLoadURL||record.script,scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
    this.worker=new NativeWorker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
    this.worker.addEventListener("message",e=>this.receive(e.data||{},e.ports||[]));
@@ -59,7 +59,7 @@
   }catch(e){worker.fail(e);reg.installing=null;regs.delete(record.scope);save();throw e}
  };
  const unregister=async scope=>{const r=regs.get(scope);if(!r)return false;for(const w of [r.installing,r.waiting,r.active])w?.terminate();regs.delete(scope);save();syncController();return true};
- const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,installed:false,activated:false,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
+ const update=async scope=>{const old=regs.get(scope);if(!old)return false;const rec={...old.record,scriptLoadURL:old.record.script+"?__dexx_sw_update="+Date.now(),installed:false,activated:false,updatedAt:Date.now()};try{const out=await boot(rec);for(const w of [old.installing,old.waiting,old.active])if(w&&w!==out.active)w.terminate();save();return out}catch(error){regs.set(scope,old);syncController();throw error}};
  let restorePromise=Promise.resolve();
  const register=async(scriptURL,options={})=>{
   await restorePromise;
