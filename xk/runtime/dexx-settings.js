@@ -169,7 +169,7 @@
     if(!host?.attachShadow)return null;
     let root;
     try{root=host.shadowRoot||host.attachShadow({mode:"closed"})}catch(error){console.warn("[DexX Eruda] Could not create settings Shadow DOM:",error);return null}
-    host.style.cssText="display:flex;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:0!important;margin:0!important;background:#080b12!important;box-sizing:border-box!important;";
+    host.style.cssText="width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:0!important;margin:0!important;background:#080b12!important;box-sizing:border-box!important;";
     const loading=document.createElement("div");loading.textContent="Loading DexX settings…";loading.style.cssText="padding:16px;color:#cbd5e1;font:13px system-ui,sans-serif";root.appendChild(loading);
     const instance={root,dispose:null,kind};
     appInstances.add(instance);
