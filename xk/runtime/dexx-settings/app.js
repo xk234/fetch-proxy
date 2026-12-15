@@ -10,7 +10,7 @@ const IDENTITY_KEY="n3xn_dexx_identity_overrides_v1";
 const KEYBINDS_KEY="n3xn_dexx_keybinds_v1";
 const D_POSITION_KEY="n3xn_dexx_d_position_v1";
 const F5_POSITION_KEY="n3xn_dexx_f5_position_v1";
-const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",buttonDock:"bottom-right",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,deviceProfile:"auto",titleOverride:"",faviconOverride:""};
+const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",buttonDock:"bottom-right",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,deviceProfile:"auto",userAgent:"",titleOverride:"",faviconOverride:""};
 const params=new URLSearchParams(location.search);
 const target=(()=>{try{return new URL(params.get("target")||location.href).href}catch(_){return location.href}})();
 const siteKey=(()=>{try{return new URL(target).hostname.toLowerCase()}catch(_){return location.hostname}})();
