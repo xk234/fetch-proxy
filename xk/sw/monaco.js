@@ -6,7 +6,7 @@
  const BASE="https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/";
  const LIST="https://data.jsdelivr.com/v1/package/npm/monaco-editor@"+VERSION+"/flat";
  const CACHE="dexx-monaco-package-"+VERSION; // Shared persistent CacheStorage for Monaco + Eruda runtime assets.
- const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css"];
+ const RUNTIME_ASSETS=["/eruda/eruda.js","/eruda/n3xn-eruda.css","/js/penguin-eruda.js"];
  const MANIFEST_KEY=self.location.origin+PREFIX+"__package_manifest_"+VERSION+".json";
  const COMPLETE_KEY=self.location.origin+PREFIX+"__package_complete_"+VERSION+".json";
  const CORE=[
