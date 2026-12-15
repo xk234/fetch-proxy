@@ -625,6 +625,7 @@ function installPenguinEruda(doc, openPanel = false) {
       // The live snapshot and HTML-apply paths call cleanBlockedMarkup() on
       // their own detached/explicit roots when the Sources tool is actually used.
 
+      let sourceFrameMap = new Map();
       const originalRenderDef = sources._renderDef;
       sources._renderDef = function () {
         if (this._data || this._isGettingHtml) return;
@@ -636,7 +637,17 @@ function installPenguinEruda(doc, openPanel = false) {
             (doc.doctype.systemId ? ' "' + doc.doctype.systemId + '"' : "") + ">"
           : "";
         const snapshot = doc.documentElement ? doc.documentElement.cloneNode(true) : null;
-        if (snapshot) cleanBlockedMarkup(snapshot);
+        sourceFrameMap = new Map();
+        if (snapshot) {
+          const liveFrames = Array.from(doc.querySelectorAll("iframe,frame"));
+          const snapshotFrames = Array.from(snapshot.querySelectorAll("iframe,frame"));
+          snapshotFrames.forEach((frame, index) => {
+            const key = "frame-" + index;
+            frame.setAttribute("data-penguin-live-frame-key", key);
+            if (liveFrames[index]) sourceFrameMap.set(key, liveFrames[index]);
+          });
+          cleanBlockedMarkup(snapshot);
+        }
         this._html = doctype + (snapshot ? snapshot.outerHTML : "");
         this._data = { type: "html", val: this._html, url: win.location.href, liveSnapshot: true };
         this._render();
@@ -782,24 +793,30 @@ function installPenguinEruda(doc, openPanel = false) {
                 const targetChildren = Array.from(target.childNodes).filter((node) =>
                   !(node.nodeType === 1 && node.localName === "script")
                 );
-                const liveChildren = Array.from(live.childNodes);
-                let cursor = 0;
+                let cursor = live.firstChild;
                 for (const targetChild of targetChildren) {
-                  while (cursor < liveChildren.length && isProtectedNode(liveChildren[cursor])) cursor++;
-                  const current = liveChildren[cursor] || null;
+                  while (cursor && isProtectedNode(cursor)) cursor = cursor.nextSibling;
+                  const frameKey = targetChild.nodeType === 1 && /^(iframe|frame)$/.test(targetChild.localName)
+                    ? targetChild.getAttribute("data-penguin-live-frame-key") : null;
+                  const retainedFrame = frameKey ? sourceFrameMap.get(frameKey) : null;
+                  if (retainedFrame?.isConnected && retainedFrame !== cursor) live.insertBefore(retainedFrame, cursor);
+                  const current = retainedFrame?.isConnected ? retainedFrame : cursor;
                   if (current && sameNodeKind(current, targetChild)) {
                     patchNode(current, targetChild);
-                    cursor++;
+                    current.removeAttribute?.("data-penguin-live-frame-key");
+                    cursor = current.nextSibling;
                   } else {
                     const inserted = doc.importNode(targetChild, true);
-                    live.insertBefore(inserted, current);
+                    live.insertBefore(inserted, cursor);
+                    cursor = inserted.nextSibling;
                   }
                 }
                 // Remove stale ordinary nodes, but leave existing scripts and
                 // debugger-owned nodes connected and untouched.
-                while (cursor < liveChildren.length) {
-                  const stale = liveChildren[cursor++];
-                  if (stale.parentNode === live && !isProtectedNode(stale)) stale.remove();
+                while (cursor) {
+                  const stale = cursor;
+                  cursor = cursor.nextSibling;
+                  if (!isProtectedNode(stale)) stale.remove();
                 }
                 return true;
               };
