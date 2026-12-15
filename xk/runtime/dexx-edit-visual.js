@@ -89,7 +89,8 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  return{
   select,clearSelection,selectedElement,removeSelected,undo,redo,commit,
   setDrawMode(value){drawMode=!!value;onStatus(drawMode?"Draw mode: select an image, then draw over it.":"Draw mode disabled.")},
-  setDrawColor(value){drawColor=value},setDrawWidth(value){drawWidth=Math.max(1,Math.min(32,Number(value)||4))},\n  setHighlightEnabled(value){highlightEnabled=!!value;paintMarks()},setDragEnabled(value){dragEnabled=!!value},setHighlightStrength(value){highlightStrength=Math.max(0,Math.min(50,Number(value)||0));visual.style.setProperty("--ep-selection-strength",highlightStrength+"%")},
+  setDrawColor(value){drawColor=value},setDrawWidth(value){drawWidth=Math.max(1,Math.min(32,Number(value)||4))},
+  setHighlightEnabled(value){highlightEnabled=!!value;paintMarks()},setDragEnabled(value){dragEnabled=!!value},setHighlightStrength(value){highlightStrength=Math.max(0,Math.min(50,Number(value)||0));visual.style.setProperty("--ep-selection-strength",highlightStrength+"%")},
   setHTML(html){visual.innerHTML=html;selected=null;history=[];historyBytes=0;index=-1;commit("Load visual snapshot")},
   syncHTML(html,label="Applied changes"){visual.innerHTML=html;selected=null;paintMarks();commit(label)},
   getHTML:snapshot,
