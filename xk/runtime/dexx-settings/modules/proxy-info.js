@@ -4,4 +4,4 @@ export function render(root,c){
  const runtime=c.section(root,"Service worker diagnostics"),out=c.el("pre",{class:"mono"},"Checking…");runtime.append(out);const refresh=c.button("Refresh diagnostics");root.append(refresh);
  const inspect=async()=>{const lines=[];try{const regs=await navigator.serviceWorker.getRegistrations();lines.push("Registrations: "+regs.length);for(const r of regs)lines.push("Scope: "+r.scope+" · active: "+(r.active?.state||"none"))}catch(e){lines.push("Registration lookup: "+e.message)}try{const controller=navigator.serviceWorker.controller;if(controller){const version=await new Promise(resolve=>{const ch=new MessageChannel(),timer=setTimeout(()=>{ch.port1.close();resolve("No response")},1800);ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();resolve(e.data?.version||"Unknown")};controller.postMessage({type:"XK_SW_PING"},[ch.port2])});lines.push("Worker version: "+version)}else lines.push("Worker version: no controller")}catch(e){lines.push("Worker ping: "+e.message)}out.textContent=lines.join("\n")};
  refresh.addEventListener("click",inspect);inspect();
-}};
+}
