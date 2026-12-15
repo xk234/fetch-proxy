@@ -50,7 +50,7 @@
   const result=await warmPromise;if(result.phase!=="complete")warmPromise=null;return result;
  };
  async function sendProgress(detail){try{const clients=await self.clients.matchAll({type:"window",includeUncontrolled:true});for(const client of clients)client.postMessage({type:"N3XN_MONACO_PROGRESS",...detail})}catch(_){}}
- X.getMonacoStatus=async()=>{const cache=await caches.open(CACHE);let marker=null;try{const hit=await cache.match(COMPLETE_KEY);if(hit)marker=await hit.json()}catch(_){}const keys=await cache.keys();return{version:VERSION,cache:CACHE,complete:marker?.complete===true,total:marker?.total||0,cached:keys.length}};
+ X.getMonacoStatus=async()=>{const cache=await caches.open(CACHE);let marker=null;try{const hit=await cache.match(COMPLETE_KEY);if(hit)marker=await hit.json()}catch(_){}const keys=await cache.keys();return{version:VERSION,cache:CACHE,complete:marker?.complete===true,total:marker?.total||0,completed:marker?.complete?marker.total:0,cached:marker?.cached||keys.length,failed:0}};
  X.handleMonacoMessage=(event,data)=>{
   if(data.type==="N3XN_MONACO_WARM_ALL"){event.waitUntil((async()=>{try{await X.warmMonacoCore();const result=await X.warmMonacoPackage();event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",...result})}catch(error){event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",version:VERSION,phase:"error",error:error.message||String(error)})}})());return true}
   if(data.type==="N3XN_MONACO_STATUS"){event.waitUntil(X.getMonacoStatus().then(result=>event.source?.postMessage({type:"N3XN_MONACO_PROGRESS",phase:result.complete?"complete":"status",...result})));return true}
