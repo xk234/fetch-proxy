@@ -378,7 +378,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           if (query) { const at = getCode().toLowerCase().indexOf(query.toLowerCase()); if (at >= 0) { code.focus(); code.setSelectionRange(at, at + query.length); } else setStatus("Text not found."); }
         } else if (action === "export") {
           const exportBody=new win.DOMParser().parseFromString(getCode(),"text/html");cleanPreviewMetadata(exportBody.body);exportBody.body.querySelectorAll("[data-ep-live-key]").forEach(node=>node.removeAttribute("data-ep-live-key"));
-          const html = "<!doctype html>\\n<html>\\n<head><meta charset=\\"utf-8\\"><title>" + (doc.title || "Edited page") + "</title></head>\\n<body>\\n" + exportBody.body.innerHTML + "\\n</body>\\n</html>";
+          const html = "<!doctype html>\n<html>\n<head><meta charset=\"utf-8\"><title>" + (doc.title || "Edited page") + "</title></head>\n<body>\n" + exportBody.body.innerHTML + "\n</body>\n</html>";
           const url = win.URL.createObjectURL(new win.Blob([html], {type:"text/html;charset=utf-8"}));
           const a = doc.createElement("a"); a.href = url; a.download = "edited-page.html"; a.click(); win.setTimeout(() => win.URL.revokeObjectURL(url), 1200);
           setStatus("Exported edited-page.html.");
