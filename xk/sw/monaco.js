@@ -19,10 +19,23 @@
  let warmPromise=null;
  const mime=path=>{const p=String(path).split("?")[0].toLowerCase();if(p.endsWith(".wasm"))return"application/wasm";if(p.endsWith(".css"))return"text/css; charset=utf-8";if(p.endsWith(".json"))return"application/json";if(p.endsWith(".mjs")||p.endsWith(".js"))return"application/javascript; charset=utf-8";if(p.endsWith(".html"))return"text/html; charset=utf-8";if(p.endsWith(".woff2"))return"font/woff2";if(p.endsWith(".woff"))return"font/woff";if(p.endsWith(".ttf"))return"font/ttf";if(p.endsWith(".svg"))return"image/svg+xml";if(p.endsWith(".png"))return"image/png";return"application/octet-stream"};
  const localUrl=path=>self.location.origin+PREFIX+String(path).replace(/^\/+/, "");
- async function safeFetch(url){const response=await fetch(url,{mode:"cors",credentials:"omit",redirect:"follow",cache:"force-cache"});const type=(response.headers.get("content-type")||"").toLowerCase();if(!response.ok||type.includes("text/html"))throw new Error("Monaco asset HTTP "+response.status+" / "+type);const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
+ async function safeFetch(url){
+  const fallback=String(url).replace("https://cdn.jsdelivr.net/npm/monaco-editor@"+VERSION+"/","https://unpkg.com/monaco-editor@"+VERSION+"/");
+  let lastError;
+  for(const candidate of [...new Set([url,fallback])]){
+   try{
+    const response=await fetch(candidate,{mode:"cors",credentials:"omit",redirect:"follow",cache:"force-cache"});
+    const type=(response.headers.get("content-type")||"").toLowerCase();
+    if(!response.ok||type.includes("text/html"))throw new Error("Monaco asset HTTP "+response.status+" / "+type+" at "+candidate);
+    const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");
+    return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+   }catch(error){lastError=error;console.warn("[DexX Monaco] CDN asset source failed:",candidate,error)}
+  }
+  throw lastError||new Error("No Monaco CDN source responded");
+}
  X.serveRuntimeAsset=async request=>{
   const url=new URL(request.url),cache=await caches.open(CACHE);
-  const hit=await cache.match(request,{ignoreSearch:true});if(hit)return hit;
+  const versioned=url.searchParams.has("v");const hit=versioned?await cache.match(request):await cache.match(request,{ignoreSearch:true});if(hit)return hit;
   try{
    const response=await fetch(request,{credentials:"same-origin",redirect:"follow",cache:"no-cache"});
    const type=(response.headers.get("content-type")||"").toLowerCase();
