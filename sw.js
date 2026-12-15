@@ -13,12 +13,13 @@ const legacyCleanPath=internal=>{
  else relative=current.pathname.replace(/^\/+/, "");
  return (relative?"/"+relative:"/")+current.search;
 };
-self.addEventListener("install",event=>event.waitUntil(Promise.all([self.skipWaiting(),X.warmMonacoCore().catch(error=>console.warn("[DexX Monaco] Core warm deferred:",error))])));
+self.addEventListener("install",event=>event.waitUntil(Promise.all([self.skipWaiting(),X.warmMonacoCore().catch(error=>console.warn("[DexX Monaco] Core warm deferred:",error)),X.warmErudaAssets().catch(error=>console.warn("[DexX Eruda] Asset warm deferred:",error))])));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{await X.ensureScramjetDB();await X.claimClients();console.info("[DexX FetchProxy] active",X.VERSION,"scope:",self.registration.scope,"default target:",(await X.getStickyTarget())||"(none)");})()));
 self.addEventListener("message",event=>X.handleMessage(event));
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}
+ if(url.origin===self.location.origin&&(url.pathname.startsWith("/eruda/")||url.pathname.startsWith("/eruda-plugins/"))){event.respondWith(X.serveRuntimeAsset(request));return;}
  if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
