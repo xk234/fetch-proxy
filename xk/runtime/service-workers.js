@@ -32,7 +32,7 @@
    if(d.type==="unregister"){unregister(this.record.scope)}
    if(d.type==="update"){update(this.record.scope).catch(console.warn)}
    if(d.type==="client-message")container.dispatchEvent(new MessageEvent("message",{data:d.data,source:this}));
-   if(d.type==="worker-error")console.warn("[DexX SW] Worker script error:",d.error);
+   if(d.type==="worker-error"){const error=new Error(d.error||"Virtual Service Worker script failed");console.warn("[DexX SW] Worker script error:",error);this.fail(error);}
   }
   call(data){return new Promise((resolve,reject)=>{const id=++this.seq;this.pending.set(id,{resolve,reject});this.worker.postMessage({...data,id})})}
   postMessage(data){this.worker.postMessage({type:"message",data,origin:target.origin})}
