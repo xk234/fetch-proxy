@@ -253,7 +253,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.3").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.4").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
@@ -625,33 +625,11 @@ function installPenguinEruda(doc, openPanel = false) {
         }
         return removed;
       };
-      cleanBlockedMarkup(doc);
-      if (!win.__penguinBlocksiMarkupObserver && doc.documentElement) {
-        const blocksiObserver = new win.MutationObserver((records) => {
-          if (win.__penguinBlocksiCleanupRunning) return;
-          win.__penguinBlocksiCleanupRunning = true;
-          try {
-            // Scan only changed/inserted subtrees instead of rescanning the
-            // entire page on every mutation (important on dynamic sites).
-            const candidates = new Set();
-            records.forEach((record) => {
-              if (record.type === "childList") {
-                record.addedNodes.forEach((node) => {
-                  if (node.nodeType === 1) candidates.add(node);
-                });
-              } else {
-                const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-                if (target) candidates.add(target);
-              }
-            });
-            candidates.forEach((node) => cleanBlockedMarkup(node));
-          } finally {
-            win.__penguinBlocksiCleanupRunning = false;
-          }
-        });
-        blocksiObserver.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
-        win.__penguinBlocksiMarkupObserver = blocksiObserver;
-      }
+      // Blocksi cleanup is deliberately on-demand only. A document-wide
+      // MutationObserver here watched every attribute, text, and subtree change
+      // on the proxied page, causing sustained CPU pressure on dynamic sites.
+      // The live snapshot and HTML-apply paths call cleanBlockedMarkup() on
+      // their own detached/explicit roots when the Sources tool is actually used.
 
       const originalRenderDef = sources._renderDef;
       sources._renderDef = function () {
