@@ -132,13 +132,13 @@
  container.addEventListener("message",async event=>{
   const d=event.data||{};if(d.type!=="DEXX_VIRTUAL_SW_FETCH")return;
   const port=event.ports?.[0];if(!port)return;
-  const reg=matching();if(!reg?.active){port.postMessage({handled:false});return}
+  const reg=matching();if(!reg?.active){port.postMessage({handled:false});try{port.close()}catch(_){}return}
   try{
    const r=d.request,req=new Request(r.url,{method:r.method,headers:r.headers,body:r.body||undefined,mode:"cors",credentials:r.credentials||"omit",redirect:r.redirect||"follow",cache:r.cache||"default",referrer:r.referrer||"about:client",referrerPolicy:r.referrerPolicy||"",integrity:r.integrity||"",keepalive:!!r.keepalive});try{Object.defineProperty(req,"mode",{configurable:true,value:r.mode||"cors"});Object.defineProperty(req,"destination",{configurable:true,value:r.destination||""})}catch(_){}
    const response=await workerFetch(reg,req);if(!response){port.postMessage({handled:false});return}
    const body=await response.arrayBuffer();
    port.postMessage({handled:true,status:response.status,statusText:response.statusText,headers:[...response.headers],body},[body]);
-  }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}
+  }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}finally{try{port.close()}catch(_){}}
  });
  const restore=async()=>{for(const rec of load()){if(!rec?.target||new URL(rec.target).origin!==target.origin||new URL(".",rec.target).pathname!==base||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController();announceProxyClient()};
  restorePromise=restore();
