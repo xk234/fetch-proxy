@@ -32,9 +32,11 @@ self.addEventListener("fetch",event=>{
  }
  if(url.origin===self.location.origin&&X.CONTROL_PATHS.has(url.pathname)&&event.clientId){
   event.respondWith((async()=>{
-   let owner=X.virtualSWClients?.get(event.clientId);if(!owner)try{owner=await X.getState("virtual-sw-client:"+event.clientId)}catch(_){}
-   if(!owner)return fetch(request);
+   const clientTarget=await X.getClientStickyTarget(event.clientId);
+   if(!clientTarget)return fetch(request);
    const session=await X.getSessionForEvent(event);if(!session)return fetch(request);
+   let client=null;try{client=await self.clients.get(event.clientId)}catch(_){}
+   if(client&&client.type!=="window")return X.fetchTarget(request,session.target,session,event);
    const upstream=X.buildUpstreamRequest(request,session.target);
    const virtual=await X.dispatchVirtualServiceWorker(request,upstream.url,event);
    return virtual||X.fetchTarget(request,session.target,session,event);
