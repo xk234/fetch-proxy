@@ -35,7 +35,7 @@
   let f5Overlay=null,cursorController=null,webRtcController=null,f5Anchor=null,f5AnchorTimer=0,f5AnchorRaf=0,f5Hover=false,erudaShadowObserver=null,observedErudaShadow=null;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.32").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.33").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
@@ -98,7 +98,7 @@
   import("/xk/runtime/dexx-webrtc.js?v=4.9.19").then(({installDexXWebRTC})=>{webRtcController=installDexXWebRTC({win:window,doc:document,targetOrigin:TARGET_ORIGIN});webRtcController.apply(activeSettings.webrtc||"ask")}).catch(error=>console.warn("[DexX WebRTC] Policy module failed:",error));
   function applyWebRTC(mode){webRtcController?.apply(mode||"ask")}
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.32";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.33";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
