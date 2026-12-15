@@ -16,8 +16,8 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  const clearMark=(node,attr)=>{if(!node)return;const old=node.getAttribute(attr);if(old!==null){if(old==="")node.removeAttribute(attr);else node.setAttribute(attr,old)}};
  function paintMarks(){
   visual.querySelectorAll("[data-ep-hover],[data-ep-selected]").forEach(n=>{n.removeAttribute("data-ep-hover");n.removeAttribute("data-ep-selected")});
-  if(hovered&&eligible(hovered))hovered.setAttribute("data-ep-hover","");
-  if(selected&&eligible(selected))selected.setAttribute("data-ep-selected","");
+  if(highlightEnabled&&hovered&&eligible(hovered))hovered.setAttribute("data-ep-hover","");
+  if(highlightEnabled&&selected&&eligible(selected))selected.setAttribute("data-ep-selected","");
  }
  function select(node){if(!eligible(node))return false;selected=node;paintMarks();onStatus("Selected <"+node.localName+"> · drag to reorder · Alt+Backspace/Delete to remove.");return true}
  function clearSelection(){selected=null;paintMarks()}
@@ -58,6 +58,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   drawing={canvas,ctx,wrapper};canvas.setPointerCapture?.(e.pointerId);return true;
  }
  const onClick=e=>{
+  if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();return}
   if(drawMode){e.preventDefault();e.stopPropagation();return}
   if(e.altKey){const target=safeTarget(e.target);if(target){e.preventDefault();e.stopPropagation();select(target);removeSelected()}return}
   const target=safeTarget(e.target);if(target){select(target);if(!editable())e.preventDefault()}
