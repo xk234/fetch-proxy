@@ -200,7 +200,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const refresh = () => {
       baseline = snapshot();
       setCode(baseline);
-      visual.innerHTML = baseline;
+      visual.innerHTML = baseline;visualEditor?.setHTML(baseline);
       remember(baseline);
       setStatus("Snapshot refreshed from the live page.");
     };
@@ -362,7 +362,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         } else if (action === "undo" || action === "redo") {
           if(mode==="visual"&&visualEditor){action==="undo"?visualEditor.undo():visualEditor.redo();return;}
           const next = historyIndex + (action === "undo" ? -1 : 1);
-          if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next]; setStatus(action === "undo" ? "Undo." : "Redo."); }
+          if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next];visualEditor?.setHTML(history[next]); setStatus(action === "undo" ? "Undo." : "Redo."); }
         } else if (action === "link") { const url = win.prompt("Link URL:"); if (url) command("createLink", url); }
         else if (action === "image") { const url = win.prompt("Image URL:"); if (url) command("insertImage", url); }
         else if (action === "color") { const color = win.prompt("CSS color:", win.__DEXX_THEME__?.accent||"#39ff14"); if (color) command("foreColor", color); }
