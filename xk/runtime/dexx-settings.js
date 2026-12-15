@@ -210,5 +210,10 @@
     unmount(){for(const child of embeddedFrames){try{settingsFrames.delete(child.contentWindow)}catch(_){}child.remove()}embeddedFrames.clear()}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
+  const syncWindowSettings=()=>{if(window.__DEXX_SETTINGS__)applySettings(window.__DEXX_SETTINGS__)};
+  navigator.serviceWorker?.addEventListener("controllerchange",syncWindowSettings);
+  window.addEventListener("pageshow",syncWindowSettings);
+  window.addEventListener("focus",syncWindowSettings);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncWindowSettings()});
   mount();
 })();
