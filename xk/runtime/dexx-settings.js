@@ -199,7 +199,7 @@
     settingsModulePromise.then(({mountDexXSettings})=>{
       if(!appInstances.has(instance))return;
       loading.remove();
-      const mounted=mountDexXSettings(root,{target:DISPLAY_TARGET,post:data=>handleAppAction(data,root)});
+      const mounted=mountDexXSettings(root,{target:DISPLAY_TARGET,hideClose:kind==="eruda",post:data=>handleAppAction(data,root)});
       instance.dispose=()=>{try{mounted?.dispose?.()}catch(_){}appInstances.delete(instance)};
       if(!mounted){const error=document.createElement("pre");error.textContent="DexX settings module did not mount.";root.appendChild(error)}
     }).catch(error=>{
