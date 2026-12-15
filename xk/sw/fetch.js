@@ -5,6 +5,8 @@
 
  X.dispatchVirtualServiceWorker=async(request,target,event)=>{
   if(request.headers.has("x-dexx-sw-bypass")||!event?.clientId)return null;
+  let owner=X.virtualSWClients?.get(event.clientId);if(!owner)try{owner=await X.getState("virtual-sw-client:"+event.clientId)}catch(_){}
+  if(!owner||owner.origin!==new URL(target).origin)return null;
   // Internal session redirects and proxy-owned assets are not site fetches.
   const path=new URL(request.url).pathname;
   if(path.startsWith("/__xk__/")||path.startsWith("/xk/")||path.startsWith("/eruda/")||path.startsWith("/monaco/"))return null;
@@ -14,7 +16,7 @@
   if(request.method!=="GET"&&request.method!=="HEAD"){try{body=await request.clone().arrayBuffer()}catch(_){return null}}
   const channel=new MessageChannel();
   const result=new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error("Virtual Service Worker fetch bridge timed out")),15000);
+   const timer=setTimeout(()=>reject(new Error("Virtual Service Worker fetch bridge timed out")),5000);
    channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data||{})};
    channel.port1.onmessageerror=()=>{clearTimeout(timer);reject(new Error("Virtual Service Worker response channel failed"))};
   });
