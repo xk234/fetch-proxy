@@ -34,5 +34,5 @@
  reset.addEventListener("click",async()=>{try{if(scope==="global"){global={...defaults};await write(GLOBAL_KEY,global)}else{delete sites[siteKey];await write(WINDOW_KEY,sites)}render();emit();status.textContent="Reset "+scope+" settings"}catch(error){status.textContent="Reset failed: "+(error.message||error)}});
  const open=()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))render()};toggle.addEventListener("click",open);close.addEventListener("click",()=>panel.classList.remove("open"));document.addEventListener("keydown",event=>{if(event.key==="Escape")panel.classList.remove("open")});
  window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_WINDOW_SETTINGS_REQUEST")emit()});
- window.__DEXX_FETCHPROXY_SETTINGS__={open,close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null};load();
+ window.__DEXX_FETCHPROXY_SETTINGS__={open,close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,mountInto(host){if(!host)return false;toggle.remove();panel.classList.add("dxp-embedded");panel.classList.remove("open");host.appendChild(panel);return true;},unmount(){panel.classList.remove("dxp-embedded");if(document.body&&!panel.isConnected)document.body.appendChild(panel);}};load();
 })();
