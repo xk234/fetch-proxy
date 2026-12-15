@@ -1,7 +1,7 @@
 /* DexX / Eruda Edit Page tool.
  * Direct page editing with isolated UI, lazy Monaco enhancement, and safe teardown.
  */
-import { createVisualEditor } from "./dexx-edit-visual.js?v=4.9.35";
+import { createVisualEditor, createOnPageEditor } from "./dexx-edit-visual.js?v=4.9.38";
 
 export function installEditPageTool(win = window, doc = win.document, loadMonaco = null) {
   if (!win?.eruda || !doc || win.__n3xnEditPageInstalled) return false;
@@ -60,7 +60,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
       </div>
       <div class="ep-toolbar ep-hidden" data-visual-tools>
-        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><button type="button" data-action="toggle-drag" aria-pressed="true">Drag: on</button><label>Highlights <input type="checkbox" data-highlight-toggle checked></label><label>Blend <input type="range" data-highlight-strength min="0" max="50" value="16"></label><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
+        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable text editing</button><button type="button" data-action="apply-visual">Apply visual changes</button><button type="button" data-action="on-page">On-page edit</button><button type="button" data-action="clear-selection">Clear selection</button><button type="button" data-action="toggle-draw" aria-pressed="false">Draw on image</button><button type="button" data-action="toggle-drag" aria-pressed="true">Drag: on</button><label>Highlights <input type="checkbox" data-highlight-toggle checked></label><label>Blend <input type="range" data-highlight-strength min="0" max="50" value="16"></label><label>Ink <input type="color" data-draw-color value="#39ff14"></label><label>Width <input type="range" data-draw-width min="1" max="24" value="4"></label>
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
         <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
@@ -249,6 +249,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const name = String(attribute || "").toLowerCase();
       if (["img","source","picture"].includes(tag))
         return ["src","srcset","sizes","crossorigin","referrerpolicy","loading","decoding"].includes(name);
+      if (tag === "iframe" || tag === "frame") return ["src","srcdoc","name","sandbox","allow","allowfullscreen","loading","referrerpolicy","credentialless"].includes(name);
       if (tag === "video" || tag === "audio")
         return ["src","poster","preload","crossorigin"].includes(name);
       return false;
@@ -302,7 +303,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       while(cursor){const next=cursor.nextSibling;if(!isProtected(cursor))cursor.remove();cursor=next}
       return true;
     };
-    const applyParsedBody = parsedBody => {
+    const executeNewScripts = parsedBody => {\n      const scripts=Array.from(parsedBody?.querySelectorAll?.("script")||[]);\n      for(const source of scripts){\n        const signature=(source.src||"")+"\\n"+(source.textContent||"")+"\\n"+(source.type||"");\n        const exists=Array.from(doc.scripts).some(current=>(current.src||"")+"\\n"+(current.textContent||"")+"\\n"+(current.type||"")===signature);\n        if(exists)continue;\n        const script=doc.createElement("script");\n        for(const attr of Array.from(source.attributes))if(!["src","async","defer"].includes(attr.name))script.setAttribute(attr.name,attr.value);\n        if(source.src){script.src=source.src;script.async=false;}else script.textContent=source.textContent+"\\n//# sourceURL=dexx-edit-page-added.js";\n        (doc.head||doc.documentElement).appendChild(script);\n      }\n    };\n    const applyParsedBody = parsedBody => {
       if(parsedBody)cleanPreviewMetadata(parsedBody);
       if (!doc.body) throw new Error("The current page has no body element.");
       if (!parsedBody) throw new Error("The edited HTML has no body element.");
@@ -363,7 +364,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
-        else if (action === "apply-visual") applyVisual();
+        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;setStatus("On-page editor closed. Changes were applied live.")}}); }
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
         else if (action === "toggle-drag") {const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.textContent="Drag: "+(enabled?"on":"off");visualEditor?.setDragEnabled(enabled)}
@@ -484,7 +485,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     };
     this.onThemeChanged=()=>{if(win.monaco?.editor){const theme=defineThemeForEditPage(win);try{win.monaco.editor.setTheme(theme)}catch(_){}}};
     win.addEventListener("N3XN_DEXX_THEME_CHANGED",this.onThemeChanged);
-    this.dispose = () => { disposed = true; win.removeEventListener("N3XN_DEXX_THEME_CHANGED",this.onThemeChanged); visualEditor?.destroy?.(); blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
+    this.dispose = () => { disposed = true; win.removeEventListener("N3XN_DEXX_THEME_CHANGED",this.onThemeChanged); visualEditor?.destroy?.(); this.onPageEditor?.destroy?.(); this.onPageEditor=null; blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
   catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
