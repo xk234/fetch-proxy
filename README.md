@@ -1,6 +1,6 @@
 # DexX FetchProxy — modular static branch
 
-Static deployment for \`https://s.xkfp.pages.dev/\`. No Pages Functions or Workers.
+Static deployment for `https://dexxf.pages.dev`. No Pages Functions or Workers.
 
 ## Routing and sessions
 DexX-compatible target routes remain supported. Each selected target receives a random session ID. Session records bind target URL and upstream origin to Service Worker client IDs. Explicit fetch, popup, and link routes carry the session ID and exact upstream URL. Popups receive independent session IDs, so opening another target does not retarget the parent tab.
