@@ -24,7 +24,7 @@
    client.postMessage({type:"DEXX_VIRTUAL_SW_FETCH",request:{url:target,method:request.method,headers:[...request.headers],body,mode:request.mode,redirect:request.redirect,cache:request.cache,destination:request.destination}},body?[channel.port2,body]:[channel.port2]);
    const answer=await result;
    if(!answer.handled)return null;
-   if(answer.error)throw new TypeError(answer.error);
+   if(answer.error)return Response.error();
    if(!Number.isInteger(answer.status)||answer.status<200||answer.status>599)return null;
    const noBody=[204,205,304].includes(answer.status);
    return new Response(noBody?null:answer.body,{status:answer.status,statusText:answer.statusText,headers:answer.headers||[]});
