@@ -390,7 +390,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         if (disposed || !fallbackHost.isConnected || !win.monaco?.editor) return;
         const styleRoot = root.getRootNode?.();
         const cssRoot = styleRoot && styleRoot.nodeType === 11 ? styleRoot : (doc.head || doc.documentElement);
-        const cssBase = String(base || win.__n3xnMonacoBase || "/monaco/min/").replace(/\\/?$/, "/");
+        const cssBase = String(base || win.__n3xnMonacoBase || "/monaco/min/").replace(/\/?$/, "/");
         for (const [name, href] of [
           ["editor", cssBase + "vs/editor/editor.main.css"],
           ["codicons", cssBase + "vs/base/browser/ui/codicons/codicon/codicon.css"]
@@ -408,7 +408,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         fallbackHost.replaceWith(editorHost);
         this.codeHost = editorHost;
         editor = win.monaco.editor.create(editorHost, {
-          value: currentValue, language: "html", theme: "n3xn-eruda-live",
+          value: currentValue, language: "html", theme: "vs-dark",
           automaticLayout: true, minimap: {enabled:false}, fontSize:12,
           wordWrap:"on", scrollBeyondLastLine:false, tabSize:2,
           lineNumbers:"on", renderLineHighlight:"line"
