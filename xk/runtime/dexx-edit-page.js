@@ -37,12 +37,12 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         .n3xn-edit-page .ep-visual{overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
         .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid #258bff;outline-offset:-2px}
         .n3xn-edit-page .ep-hidden{display:none!important}
-        .n3xn-edit-page .ep-help{padding:5px 9px;color:#91a4bf;font-size:11px;border-top:1px solid #26364d}
+        .n3xn-edit-page .ep-storage{flex:1;min-height:0;overflow:hidden}.n3xn-edit-page .ep-help{padding:5px 9px;color:#91a4bf;font-size:11px;border-top:1px solid #26364d}
       </style>
       <div class="ep-top">
         <span class="ep-title">Edit Page</span>
         <button type="button" data-mode="code" aria-pressed="true">‹code› Code</button>
-        <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button>
+        <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button><button type="button" data-mode="storage" aria-pressed="false">Storage</button>
         <button type="button" data-action="refresh">Refresh snapshot</button><button type="button" data-action="listeners">Track listeners: off</button><button type="button" data-action="blocksi">Blocksi cleanup: off</button><label>Startup logs <select data-diag-limit><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option></select></label><label>Args/log <select data-diag-args><option value="8">8</option><option value="16">16</option><option value="32">32</option></select></label><label>Console history <select data-log-limit><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option><option value="10000">10,000</option></select></label>
         <button type="button" data-action="export">Export HTML</button>
         <button type="button" data-action="undo">Undo</button>
@@ -65,9 +65,9 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <button type="button" data-action="up">Move up</button><button type="button" data-action="down">Move down</button>
         <button type="button" data-action="inspect">Inspect selection</button>
       </div>
-      <div class="ep-work">
+      <div class="ep-storage ep-hidden" data-storage-host></div><div class="ep-work">
         <textarea class="ep-code" spellcheck="false" aria-label="HTML source editor"></textarea>
-        <article class="ep-visual ep-hidden" aria-label="Visual page editor"></article>
+        <article class="ep-visual ep-hidden" tabindex="0" aria-label="Visual page editor"></article>
       </div>
       <div class="ep-status" role="status">Ready. Code edits apply to the live body; scripts and Eruda-owned nodes are protected.</div>
       <div class="ep-help">Visual mode is a direct contenteditable editing surface. Changes are local to the current page and are not saved to its server.</div>
@@ -76,8 +76,8 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     this.root = root;
     const $ = (selector) => root.querySelector(selector);
     const codeSurface = () => this.codeHost || code;
-    const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status");
-    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false;
+    const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]");
+    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false, storageMounted = false;
     let baseline = "", disposed = false;
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
     const knownBlocksi = (node) => {
@@ -208,11 +208,11 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const setMode = (next) => {
       mode = next;
       codeSurface().classList.toggle("ep-hidden", next !== "code");
-      visual.classList.toggle("ep-hidden", next !== "visual");
+      visual.classList.toggle("ep-hidden", next !== "visual");\n      storageHost.classList.toggle("ep-hidden", next !== "storage");
       $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
-      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
+      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }\n      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.13").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
       else if (editor) editor.layout();
     };
     let selectedNode = null;
