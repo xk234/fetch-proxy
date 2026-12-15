@@ -6,7 +6,7 @@
 export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=()=>{},isProtected=()=>false}={}){
  if(!visual)throw new TypeError("Visual editor requires a visual surface");
  const doc=visual.ownerDocument,root=visual.getRootNode?.();
- let selected=null,hovered=null,drawMode=false,drawColor="#39ff14",drawWidth=4,drawing=null,drag=null,suppressClick=false;
+ let selected=null,hovered=null,drawMode=false,drawColor="#39ff14",drawWidth=4,drawing=null,drag=null,suppressClick=false,highlightEnabled=true,dragEnabled=true,highlightStrength=16;
  let history=[],index=-1,historyBytes=0,inputTimer=0,destroyed=false;
  const MAX_STATES=40,MAX_BYTES=10*1024*1024;
  const accent=()=>{try{return win.getComputedStyle(visual).getPropertyValue("--n3xn-eruda-accent").trim()||"#39ff14"}catch(_){return"#39ff14"}};
@@ -73,14 +73,14 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  const onPointerDown=e=>{
   if(e.button!==0)return;
   if(drawMode){const target=safeTarget(e.target);if(target?.localName==="img"){e.preventDefault();e.stopPropagation();if(startDrawing(target,e))suppressClick=true;else onStatus("Could not start drawing on that image.")}return;}
-  const node=selectedElement();if(editable()&&!e.altKey)return;if(!node||!node.contains(e.target)&&node!==e.target)return;
+  const node=selectedElement();if(!dragEnabled)return;if(editable()&&!e.altKey)return;if(!node||!node.contains(e.target)&&node!==e.target)return;
   drag={node,x:e.clientX,y:e.clientY,started:false};try{visual.setPointerCapture(e.pointerId)}catch(_){}node.setAttribute("data-ep-dragging","");
  };
  visual.addEventListener("pointermove",onPointerMove,true);visual.addEventListener("pointerdown",onPointerDown,true);visual.addEventListener("pointerup",onPointerUp,true);visual.addEventListener("pointercancel",onPointerUp,true);
  visual.addEventListener("click",onClick,true);visual.addEventListener("input",onInput,true);visual.addEventListener("keydown",onKeyDown,true);
  const style=doc.createElement("style");style.dataset.epVisualEngine="1";style.textContent=`
  .ep-visual [data-ep-hover]{outline:1px solid color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) 45%,transparent)!important;outline-offset:-1px;background-color:color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) 5%,transparent)!important}
- .ep-visual [data-ep-selected]{outline:2px solid color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) 82%,white 18%)!important;outline-offset:-2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) 16%,transparent)!important}
+ .ep-visual [data-ep-selected]{outline:2px solid color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) 82%,white 18%)!important;outline-offset:-2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--n3xn-eruda-accent,#39ff14) var(--ep-selection-strength,16%),transparent)!important}
  .ep-visual [data-ep-dragging]{opacity:.68!important;outline:2px dashed var(--n3xn-eruda-accent,#39ff14)!important}
  .ep-visual [data-ep-drawing-wrapper]{position:relative;display:inline-block;max-width:100%}
  `;const styleRoot=root&&root.nodeType===11?root:(doc.head||doc.documentElement);styleRoot.appendChild(style);
@@ -89,7 +89,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  return{
   select,clearSelection,selectedElement,removeSelected,undo,redo,commit,
   setDrawMode(value){drawMode=!!value;onStatus(drawMode?"Draw mode: select an image, then draw over it.":"Draw mode disabled.")},
-  setDrawColor(value){drawColor=value},setDrawWidth(value){drawWidth=Math.max(1,Math.min(32,Number(value)||4))},
+  setDrawColor(value){drawColor=value},setDrawWidth(value){drawWidth=Math.max(1,Math.min(32,Number(value)||4))},\n  setHighlightEnabled(value){highlightEnabled=!!value;paintMarks()},setDragEnabled(value){dragEnabled=!!value},setHighlightStrength(value){highlightStrength=Math.max(0,Math.min(50,Number(value)||0));visual.style.setProperty("--ep-selection-strength",highlightStrength+"%")},
   setHTML(html){visual.innerHTML=html;selected=null;history=[];historyBytes=0;index=-1;commit("Load visual snapshot")},
   syncHTML(html,label="Applied changes"){visual.innerHTML=html;selected=null;paintMarks();commit(label)},
   getHTML:snapshot,
