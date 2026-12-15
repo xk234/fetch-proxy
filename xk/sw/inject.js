@@ -17,15 +17,17 @@
    const nonceMatch=html.match(/<script\b[^>]*\bnonce\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
    const nonce=nonceMatch?(nonceMatch[1]??nonceMatch[2]??nonceMatch[3]??""):"";
    const nonceAttr=nonce?' nonce="'+String(nonce).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"':"";
+   const early=marker+targetMeta+'<script data-xk-service-workers src="/xk/runtime/service-workers.js?v=4.9.23"'+nonceAttr+'></script>';
    const scripts=
     '<script defer data-xk-dexx-settings src="/xk/runtime/dexx-settings.js?v=4.9.22"'+nonceAttr+'></script>'+
     '<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js?v=4.9.22"'+nonceAttr+'></script>'+
     '<script defer data-xk-proxy-eruda-controls="1" src="/js/eruda-controls.js"'+nonceAttr+'></script>';
-   const payload=marker+targetMeta+scripts;
    let clean;
-   if(/<\/body\s*>/i.test(html))clean=html.replace(/<\/body\s*>/i,payload+"</body>");
-   else if(/<\/html\s*>/i.test(html))clean=html.replace(/<\/html\s*>/i,payload+"</html>");
-   else clean=html+payload;
+   if(/<head\b[^>]*>/i.test(html))clean=html.replace(/<head\b[^>]*>/i,match=>match+early);
+   else clean=early+html;
+   if(/<\/body\s*>/i.test(clean))clean=clean.replace(/<\/body\s*>/i,scripts+"</body>");
+   else if(/<\/html\s*>/i.test(clean))clean=clean.replace(/<\/html\s*>/i,scripts+"</html>");
+   else clean+=scripts;
    const headers=new Headers(response.headers);
    for(const name of ["content-length","content-encoding","content-md5","etag","content-range","accept-ranges","digest","content-digest"])headers.delete(name);
    headers.set("x-xk-runtime-injected","dexx-injection-only-v3");
