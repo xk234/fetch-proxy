@@ -210,25 +210,36 @@ function n3xnMonacoHexColor(value, fallback = "#000000") {
 
 function definePenguinMonacoTheme(win) {
   if (!win.monaco?.editor) return "vs-dark";
-  // Never sample arbitrary Eruda descendants: Elements highlights must not
-  // bleed into the Monaco editor canvas.
+  // All Eruda Monaco instances consume the same global DexX theme tokens.
+  const t=win.__DEXX_THEME__||{};
+  const bg=n3xnMonacoHexColor(t.code,"#010503"),panel=n3xnMonacoHexColor(t.surface,"#09170d");
+  const text=n3xnMonacoHexColor(t.text,"#c8ffd5"),muted=n3xnMonacoHexColor(t.muted,"#69a87b");
+  const accent=n3xnMonacoHexColor(t.accent,"#39ff14"),border=n3xnMonacoHexColor(t.border,"#174b27");
   const name = "n3xn-eruda-live";
   try {
     win.monaco.editor.defineTheme(name, {
-      base: "vs-dark", inherit: true, rules: [],
-      colors: {
-        "editor.background": "#0b1019", "editor.foreground": "#e8eef8",
-        "editorCursor.foreground": "#e8eef8", "editor.selectionBackground": "#264f78",
-        "editor.inactiveSelectionBackground": "#20364d", "editor.selectionHighlightBackground": "#ffffff18",
-        "editor.wordHighlightBackground": "#ffffff12", "editor.wordHighlightStrongBackground": "#ffffff20",
-        "editor.lineHighlightBackground": "#ffffff08", "editorLineNumber.foreground": "#8293aa",
-        "editorLineNumber.activeForeground": "#dce8f8", "editorWidget.background": "#111b2a",
-        "editorWidget.border": "#34445e", "editorSuggestWidget.background": "#111b2a",
-        "editorSuggestWidget.border": "#34445e", "editorHoverWidget.background": "#111b2a",
-        "editorHoverWidget.border": "#34445e", "minimap.background": "#0b1019",
-        "editorGutter.background": "#0b1019"
+      base:"vs-dark",inherit:true,rules:[],
+      colors:{
+        "editor.background":bg,"editor.foreground":text,"editorCursor.foreground":accent,
+        "editor.selectionBackground":accent+"44","editor.inactiveSelectionBackground":accent+"25",
+        "editor.selectionHighlightBackground":accent+"22","editor.wordHighlightBackground":accent+"18",
+        "editor.wordHighlightStrongBackground":accent+"30","editor.lineHighlightBackground":accent+"0d",
+        "editorLineNumber.foreground":muted,"editorLineNumber.activeForeground":text,
+        "editorWidget.background":panel,"editorWidget.border":border,
+        "editorSuggestWidget.background":panel,"editorSuggestWidget.border":border,
+        "editorHoverWidget.background":panel,"editorHoverWidget.border":border,
+        "minimap.background":bg,"editorGutter.background":bg,
+        "input.background":bg,"input.foreground":text,"input.border":border,
+        "dropdown.background":panel,"dropdown.foreground":text,"dropdown.border":border
       }
     });
+    if(!win.__n3xnMonacoThemeListener){
+      win.__n3xnMonacoThemeListener=true;
+      win.addEventListener("N3XN_DEXX_THEME_CHANGED",()=>{
+        const theme=definePenguinMonacoTheme(win);
+        try{for(const editor of win.monaco?.editor?.getEditors?.()||[])editor.updateOptions?.({theme});}catch(_){}
+      });
+    }
     return name;
   } catch (_) { return "vs-dark"; }
 }
@@ -240,7 +251,7 @@ function installN3xnErudaEnhancements(win, doc) {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
-      controller.apply(saved.erudaButton||{});
+      controller.apply(saved);
       win.addEventListener("N3XN_DEXX_ERUDA_UI_SETTINGS",event=>controller.apply(event.detail||{}));
     }).catch(error=>win.console.warn("[DexX Eruda] Appearance module:",error));
   }
