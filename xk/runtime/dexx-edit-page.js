@@ -43,7 +43,7 @@ export function installEditPageTool(win = window, doc = win.document) {
         <span class="ep-title">Edit Page</span>
         <button type="button" data-mode="code" aria-pressed="true">‹code› Code</button>
         <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button>
-        <button type="button" data-action="refresh">Refresh snapshot</button>
+        <button type="button" data-action="refresh">Refresh snapshot</button><button type="button" data-action="listeners">Track listeners: off</button><button type="button" data-action="blocksi">Blocksi cleanup: off</button><label>Console history <select data-log-limit><option value="300">300</option><option value="1000">1,000</option><option value="3000">3,000</option><option value="10000">10,000</option></select></label>
         <button type="button" data-action="export">Export HTML</button>
         <button type="button" data-action="undo">Undo</button>
         <button type="button" data-action="redo">Redo</button>
@@ -76,9 +76,57 @@ export function installEditPageTool(win = window, doc = win.document) {
     this.root = root;
     const $ = (selector) => root.querySelector(selector);
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status");
-    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1;
+    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, blocksiObserver = null, listenerTracking = false;
     let baseline = "", disposed = false;
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
+    const knownBlocksi = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      const id = String(node.id || "").toLowerCase();
+      const cls = typeof node.className === "string" ? node.className.toLowerCase() : "";
+      return id === "__blocksi_iframe_blocked__" ||
+        ((id.includes("blocksi") || cls.includes("blocksi")) && /blocked|overlay/.test(id + " " + cls));
+    };
+    const cleanBlocksiTree = (node) => {
+      if (!node || node.nodeType !== 1) return 0;
+      let removed = 0;
+      if (knownBlocksi(node)) { node.remove(); return 1; }
+      for (const child of Array.from(node.querySelectorAll?.("*") || [])) {
+        if (knownBlocksi(child)) { child.remove(); removed++; }
+      }
+      return removed;
+    };
+    const setBlocksiCleanup = (enabled) => {
+      if (blocksiObserver) { blocksiObserver.disconnect(); blocksiObserver = null; }
+      if (enabled) {
+        const removed = cleanBlocksiTree(doc.body);
+        blocksiObserver = new win.MutationObserver(records => {
+          for (const record of records) for (const node of record.addedNodes) cleanBlocksiTree(node);
+        });
+        blocksiObserver.observe(doc.body, {childList:true,subtree:true});
+        setStatus("Targeted Blocksi cleanup enabled. Watching added nodes only; no attribute/text observation.");
+        return removed;
+      }
+      setStatus("Targeted Blocksi cleanup disabled.");
+      return 0;
+    };
+    const listenerPref = (() => { try { return win.localStorage.getItem("n3xn_eruda_listener_tracking") === "1"; } catch (_) { return false; } })();
+    const applyListenerTracking = (enabled) => {
+      listenerTracking = !!enabled;
+      try { eruda.get("elements")?.config?.set?.("overrideEventTarget", listenerTracking); } catch (_) {}
+      try { win.localStorage.setItem("n3xn_eruda_listener_tracking", listenerTracking ? "1" : "0"); } catch (_) {}
+      const button = $('[data-action="listeners"]');
+      if (button) button.textContent = "Track listeners: " + (listenerTracking ? "on" : "off");
+      setStatus(listenerTracking ? "Elements event-listener tracking enabled; page listener registration is now instrumented." : "Elements event-listener tracking disabled.");
+    };
+    const historySelect = $('[data-log-limit]');
+    try { historySelect.value = win.localStorage.getItem("n3xn_eruda_log_limit") || "300"; } catch (_) {}
+    historySelect.addEventListener("change", () => {
+      const limit = Math.max(100, Math.min(10000, Number(historySelect.value) || 300));
+      try { eruda.get("console")?.config?.set?.("maxLogNum", limit); } catch (_) {}
+      try { win.localStorage.setItem("n3xn_eruda_log_limit", String(limit)); } catch (_) {}
+      setStatus("Console history limit set to " + limit.toLocaleString() + " entries.");
+    });
+    applyListenerTracking(listenerPref);
     const snapshot = () => {
       const clone = doc.body.cloneNode(true);
       clone.querySelectorAll("[data-eruda],.eruda-container,.eruda-entry-btn,[data-n3xn-edit-page-ui]").forEach(node => node.remove());
@@ -165,6 +213,12 @@ export function installEditPageTool(win = window, doc = win.document) {
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
+        else if (action === "listeners") applyListenerTracking(!listenerTracking);
+        else if (action === "blocksi") {
+          const enabled = !blocksiObserver;
+          setBlocksiCleanup(enabled);
+          button.textContent = "Blocksi cleanup: " + (enabled ? "on" : "off");
+        }
         else if (action === "apply-code") applyCode();
         else if (action === "toggle-edit") {
           editable = !editable; visual.contentEditable = String(editable);
@@ -237,7 +291,7 @@ export function installEditPageTool(win = window, doc = win.document) {
         codeModeButton.addEventListener("click", () => win.requestAnimationFrame(() => editor?.layout()));
       } catch (error) { setStatus("Monaco unavailable; native code editor remains active. " + (error.message || error)); }
     }
-    this.dispose = () => { disposed = true; try { editor?.dispose(); } catch (_) {} };
+    this.dispose = () => { disposed = true; blocksiObserver?.disconnect(); blocksiObserver = null; try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
   catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
