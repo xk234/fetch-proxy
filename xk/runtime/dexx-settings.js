@@ -31,7 +31,10 @@
   shadow.append(style,f5);
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded",mount,{once:true});
+  let activeSettings={};
   let f5Overlay=null,cursorController=null;
+  const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
+
   import("/xk/runtime/dexx-f5-overlay.js?v=4.8.0").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
@@ -41,6 +44,19 @@
     cursorController.apply(activeSettings.cursor||{});
   }).catch(error=>console.warn("[DexX Cursor] Cursor module failed:",error));
   const renderF5=s=>{activeSettings=s||{};f5Overlay?.apply(activeSettings);cursorController?.apply(activeSettings.cursor||{})};
+  const applyStyle=settings=>{
+    const s=settings||{};
+    const brightness=Number(s.brightness)||100,contrast=Number(s.contrast)||100,saturation=Number(s.saturation)||100,zoom=Number(s.zoom)||100;
+    document.documentElement.style.filter=(brightness!==100||contrast!==100||saturation!==100)?"brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)":"";
+    document.documentElement.style.zoom=zoom===100?"":zoom+"%";
+    document.documentElement.dataset.dexxGraphicsProfile=s.graphics||"auto";
+    if(document.body)document.body.style.imageRendering=s.graphics==="pixelated"?"pixelated":"";
+    document.documentElement.lang=effectiveLanguage(s);
+    if(s.region){document.documentElement.dataset.dexxRegion=s.region;document.documentElement.setAttribute("data-n3xn-region",s.region)}
+    document.documentElement.setAttribute("data-n3xn-device-profile",s.deviceProfile||"auto");
+    renderF5(s);applyIdentity(s);applyDevice(s);applyWebRTC(s.webrtc!=="block");
+  };
+
   let lastPageTitle=document.title,lastAppliedTitle="";
   function applyIdentity(settings) {
     const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};
