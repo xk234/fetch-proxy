@@ -2,6 +2,7 @@
 importScripts("/xk/sw/config.js","/xk/sw/storage.js","/xk/sw/scramjet-state.js","/xk/sw/codec.js","/xk/sw/routes.js","/xk/sw/compat.js","/xk/sw/sessions.js","/xk/sw/inject.js","/xk/sw/errors.js","/xk/sw/monaco.js","/xk/sw/fetch.js","/xk/sw/lifecycle.js");
 const X=self.XKSW;
 const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
+const isProxyRuntimeAsset=path=>path.startsWith("/xk/runtime/")||path.startsWith("/xk/sw/")||path.startsWith("/xk/errors/")||path==="/js/penguin-eruda.js"||path==="/js/eruda-controls.js"||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
 const requestDetails=request=>{
  const headers={};try{request.headers.forEach((value,key)=>{headers[key]=/authorization|cookie|token|api[-_]?key|secret|password/i.test(key)?"[redacted]":String(value).slice(0,500);});}catch(_){}
  return{headers,referrer:request.referrer,referrerPolicy:request.referrerPolicy,cache:request.cache,credentials:request.credentials,redirect:request.redirect,integrity:request.integrity,keepalive:request.keepalive,bodyPresent:request.body!==null,bodyUsed:request.bodyUsed};
@@ -36,6 +37,19 @@ self.addEventListener("fetch",event=>{
    if(!clientTarget)return fetch(request);
    const session=await X.getSessionForEvent(event);if(!session)return fetch(request);
    let client=null;try{client=await self.clients.get(event.clientId)}catch(_){}
+   if(client&&client.type!=="window")return X.fetchTarget(request,session.target,session,event);
+   const upstream=X.buildUpstreamRequest(request,session.target);
+   const virtual=await X.dispatchVirtualServiceWorker(request,upstream.url,event);
+   return virtual||X.fetchTarget(request,session.target,session,event);
+  })());
+  return;
+ }
+ if(url.origin===self.location.origin&&isLocalAsset(url.pathname)&&url.pathname!=="/"&&!isProxyRuntimeAsset(url.pathname)&&event.clientId){
+  event.respondWith((async()=>{
+   const clientTarget=await X.getClientStickyTarget(event.clientId);
+   if(!clientTarget)return fetch(request);
+   const session=await X.getSessionForEvent(event);if(!session)return fetch(request);
+   const client=await self.clients.get(event.clientId).catch(()=>null);
    if(client&&client.type!=="window")return X.fetchTarget(request,session.target,session,event);
    const upstream=X.buildUpstreamRequest(request,session.target);
    const virtual=await X.dispatchVirtualServiceWorker(request,upstream.url,event);
