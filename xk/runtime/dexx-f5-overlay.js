@@ -16,19 +16,19 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
   if(s.extraInfo){
    if(s.f5ShowHeading!==false)lines.push("F5 · DEXX PAGE INFO");
    if(s.f5Title!==false&&s.f5ShowTitle!==false)lines.push("TITLE "+(doc.title||"(untitled)"));
-   if(s.f5Location!==false&&s.f5ShowLocation!==false)lines.push("DESTINATION "+String(target).slice(0,500));
+   if(s.f5Location!==false&&s.f5ShowLocation!==false){const full=String(target),limit=Math.max(12,Math.min(80,Number(s.f5DestinationLimit??28)));lines.push("DESTINATION "+(full.length>limit?full.slice(0,limit-1)+"…":full));node.title=full.length>limit?full:"";}else node.title="";
    if(s.f5Viewport!==false&&s.f5ShowViewport!==false)lines.push("VIEWPORT "+doc.documentElement.clientWidth+" × "+doc.documentElement.clientHeight);
    if(s.f5Network!==false&&s.f5ShowNetwork!==false){const c=win.navigator.connection||win.navigator.mozConnection||win.navigator.webkitConnection,detail=c?[c.effectiveType||"unknown",c.downlink?c.downlink+" Mbps":"",c.rtt?c.rtt+" ms RTT":""].filter(Boolean).join(" · "):"connection info unavailable";lines.push("NETWORK "+(win.navigator.onLine?"online":"offline")+" · "+detail)}
    if(s.f5ShowLanguage!==false)lines.push("LANG / REGION "+(s.language||"auto")+" · "+(s.region||"US"));
    if(s.f5ShowWebRTC!==false)lines.push("WEBRTC "+String(s.webrtc||"block").toUpperCase());
-   if(s.f5ShowCloak!==false)lines.push("CLOAK PREFERENCE "+(s.cloak?"ON":"OFF"));
+   if(s.f5ShowCloak===true)lines.push("CLOAK PREFERENCE "+(s.cloak?"ON":"OFF"));
   }
   if(s.fps&&s.f5ShowFps!==false)lines.push("FPS "+fps);
   node.textContent=lines.filter(Boolean).join("\n");
   node.style.color=alphaColor((s.f5TextMode||"custom")==="opposite"?oppositeColor():color(s.f5TextColor,"#d9e2ef"),s.f5TextOpacity??100);
   node.style.backgroundColor=alphaColor(color(s.f5Background,"#080b12"),s.f5Opacity??92);
   node.style.opacity="1";
-  node.style.fontFamily=s.f5Font==="custom"?(s.f5CustomFont||"ui-monospace,monospace"):(s.f5Font||"ui-monospace,monospace");
+  node.style.fontFamily=s.f5Font==="custom"?(s.f5CustomFont||"system-ui,sans-serif"):(s.f5Font||"system-ui,sans-serif");
   node.style.fontSize=Math.max(8,Math.min(28,Number(s.f5FontSize??11)))+"px";node.style.fontWeight=String(s.f5FontWeight||600);
   node.style.lineHeight=String(Math.max(1,Math.min(2.4,Number(s.f5LineHeight??1.5))));node.style.letterSpacing=Math.max(-1,Math.min(4,Number(s.f5LetterSpacing??0)))+"px";
   node.style.textShadow=s.f5TextShadow===false?"none":(s.f5TextShadowValue||"0 1px 3px #000");
