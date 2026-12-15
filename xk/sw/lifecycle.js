@@ -14,6 +14,14 @@
   };
   X.handleMessage = event => {
     const data = event.data || {};
+    if (data.type === "DEXX_VIRTUAL_SW_OFF") {
+      const clientId = event.source?.id || "";
+      if (clientId) {
+        X.virtualSWClients?.delete(clientId);
+        event.waitUntil(X.setState("virtual-sw-client:" + clientId, null));
+      }
+      return;
+    }
     if (data.type === "DEXX_VIRTUAL_SW_READY") {
       const clientId = event.source?.id || "";
       if (clientId && typeof data.origin === "string") {
