@@ -35,13 +35,15 @@
 }
  X.serveRuntimeAsset=async request=>{
   const url=new URL(request.url),cache=await caches.open(CACHE);
-  const versioned=url.searchParams.has("v");const hit=versioned?await cache.match(request):await cache.match(request,{ignoreSearch:true});if(hit)return hit;
+  const versioned=url.searchParams.has("v");
+  const cacheKey=url.pathname==="/xk/runtime/service-worker-worker.js"&&versioned?self.location.origin+url.pathname+"?v="+url.searchParams.get("v"):request.url;
+  const hit=versioned?await cache.match(cacheKey):await cache.match(request,{ignoreSearch:true});if(hit)return hit;
   try{
    const response=await fetch(request,{credentials:"same-origin",redirect:"follow",cache:"no-cache"});
    const type=(response.headers.get("content-type")||"").toLowerCase();
    if(!response.ok||type.includes("text/html"))throw new Error("Runtime asset HTTP "+response.status+" / "+type);
    const headers=new Headers(response.headers);headers.delete("content-encoding");headers.delete("content-length");headers.set("cache-control","public, max-age=31536000, immutable");
-   const out=new Response(response.body,{status:response.status,statusText:response.statusText,headers});await cache.put(request.url,out.clone());return out;
+   const out=new Response(response.body,{status:response.status,statusText:response.statusText,headers});await cache.put(cacheKey,out.clone());return out;
   }catch(error){return new Response("Eruda runtime asset unavailable offline: "+url.pathname+"\\n"+(error.message||error),{status:503,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-dexx-runtime-offline-miss":"1"}})}
  };
  X.warmErudaAssets=async()=>{
