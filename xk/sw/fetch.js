@@ -2,6 +2,31 @@
 (() => {
  const X=self.XKSW;
  X.isNavigation=request=>request.mode==="navigate"||["document","iframe"].includes(request.destination);
+
+ X.dispatchVirtualServiceWorker=async(request,target,event)=>{
+  if(request.headers.has("x-dexx-sw-bypass")||!event?.clientId)return null;
+  // Internal session redirects and proxy-owned assets are not site fetches.
+  const path=new URL(request.url).pathname;
+  if(path.startsWith("/__xk__/")||path.startsWith("/xk/")||path.startsWith("/eruda/")||path.startsWith("/monaco/"))return null;
+  let client;try{client=await self.clients.get(event.clientId)}catch(_){return null}
+  if(!client||typeof client.postMessage!=="function")return null;
+  let body=null;
+  if(request.method!=="GET"&&request.method!=="HEAD"){try{body=await request.clone().arrayBuffer()}catch(_){return null}}
+  const channel=new MessageChannel();
+  const result=new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error("Virtual Service Worker fetch bridge timed out")),15000);
+   channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data||{})};
+   channel.port1.onmessageerror=()=>{clearTimeout(timer);reject(new Error("Virtual Service Worker response channel failed"))};
+  });
+  try{
+   client.postMessage({type:"DEXX_VIRTUAL_SW_FETCH",request:{url:target,method:request.method,headers:[...request.headers],body,mode:request.mode,redirect:request.redirect,cache:request.cache,destination:request.destination}},body?[channel.port2,body]:[channel.port2]);
+   const answer=await result;
+   if(!answer.handled)return null;
+   if(answer.error)throw new TypeError(answer.error);
+   if(!answer.body||![...Array(599).keys()].some(n=>n+200===answer.status))return null;
+   return new Response(answer.body,{status:answer.status,statusText:answer.statusText,headers:answer.headers||[]});
+  }catch(error){console.warn("[DexX SW] Virtual fetch dispatch failed; using network:",error);return null}
+ };
  X.fetchTarget=async(request,target,session,event)=>{
   const storedSettings=await X.getActiveWindowSettings(event).catch(()=>null);
   const windowSettings=storedSettings&&storedSettings.targetOrigin===new URL(target).origin?storedSettings:null;
