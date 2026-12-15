@@ -40,10 +40,10 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  function moveNode(node,before){if(!eligible(node)||!before||node===before||node.contains(before))return false;const parent=before.parentNode;if(!parent||!visual.contains(parent))return false;parent.insertBefore(node,before);select(node);commit("Move element");return true}
  function onPointerMove(e){
   if(drawing){const r=drawing.canvas.getBoundingClientRect(),x=(e.clientX-r.left)*drawing.scaleX,y=(e.clientY-r.top)*drawing.scaleY;const ctx=drawing.ctx;ctx.lineTo(x,y);ctx.stroke();e.preventDefault();return}
-  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<5)return;drag.started=true;const target=safeTarget(elementAt(e.clientX,e.clientY));if(!target||target===drag.node||drag.node.contains(target))return;const r=target.getBoundingClientRect(),before=e.clientY<r.top+r.height/2?target:target.nextSibling;if(before!==drag.node&&before!==drag.node.nextSibling)target.parentNode.insertBefore(drag.node,before);paintMarks();e.preventDefault();return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<5)return;if(!drag.started){drag.started=true;try{visual.setPointerCapture(e.pointerId)}catch(_){}}const target=safeTarget(elementAt(e.clientX,e.clientY));if(!target||target===drag.node||drag.node.contains(target))return;const r=target.getBoundingClientRect(),before=e.clientY<r.top+r.height/2?target:target.nextSibling;if(before!==drag.node&&before!==drag.node.nextSibling)target.parentNode.insertBefore(drag.node,before);paintMarks();e.preventDefault();return}
   const next=safeTarget(elementAt(e.clientX,e.clientY));if(next!==hovered){hovered=next;paintMarks()}
  }
- function finishDrag(){if(!drag)return;const changed=drag.started;drag.node.removeAttribute("data-ep-dragging");drag=null;if(changed)commit("Reorder elements")}
+ function finishDrag(){if(!drag)return;const changed=drag.started;drag.node.removeAttribute("data-ep-dragging");drag=null;if(changed){suppressClick=true;commit("Reorder elements")}}
  function onPointerUp(e){if(drawing){const d=drawing;drawing=null;d.canvas.releasePointerCapture?.(e.pointerId);suppressClick=e.type!=="pointercancel";const overlay=doc.createElement("img");overlay.alt="";overlay.src=d.canvas.toDataURL("image/png");overlay.dataset.epDrawingLayer="1";overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;max-width:none";d.wrapper.appendChild(overlay);d.canvas.remove();commit("Image annotation");onStatus("Image drawing saved as an editable transparent overlay.");return}finishDrag()}
  function startDrawing(image,e){
   if(!image||image.localName!=="img")return false;
@@ -74,7 +74,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   if(e.button!==0)return;
   if(drawMode){const target=safeTarget(e.target);if(target?.localName==="img"){e.preventDefault();e.stopPropagation();if(startDrawing(target,e))suppressClick=true;else onStatus("Could not start drawing on that image.")}return;}
   const node=selectedElement();if(!dragEnabled)return;if(editable()&&!e.altKey)return;if(!node||!node.contains(e.target)&&node!==e.target)return;
-  drag={node,x:e.clientX,y:e.clientY,started:false};try{visual.setPointerCapture(e.pointerId)}catch(_){}node.setAttribute("data-ep-dragging","");
+  drag={node,x:e.clientX,y:e.clientY,started:false};node.setAttribute("data-ep-dragging","");
  };
  visual.addEventListener("pointermove",onPointerMove,true);visual.addEventListener("pointerdown",onPointerDown,true);visual.addEventListener("pointerup",onPointerUp,true);visual.addEventListener("pointercancel",onPointerUp,true);
  visual.addEventListener("click",onClick,true);visual.addEventListener("input",onInput,true);visual.addEventListener("keydown",onKeyDown,true);
