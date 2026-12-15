@@ -51,6 +51,7 @@ for(const[id,label]of modules){const tab=button(label);tab.dataset.id=id;tab.set
 $("close").addEventListener("click",()=>post({action:"close"}));
 window.addEventListener("keydown",event=>{if(!captureAction)return;event.preventDefault();event.stopImmediatePropagation();if(event.key==="Escape"){captureAction=null;render("identity");return}if(["Shift","Control","Alt","Meta"].includes(event.key))return;keybinds[captureAction]={code:event.code,ctrl:event.ctrlKey,alt:event.altKey,shift:event.shiftKey,meta:event.metaKey};captureAction=null;ctx.saveKeybinds();render("identity")},true);
 window.addEventListener("message",event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")window.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:event.data}))});
+navigator.serviceWorker?.addEventListener("message",event=>{if(event.data?.type==="N3XN_MONACO_PROGRESS")window.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:event.data}))});
 window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_SETTINGS_CAPTURE"){captureAction=event.data.action;status("Press a key combination…")}});
 render("window");
 post({action:"ready",target,settings:ctx.effective(),identity,keybinds});
