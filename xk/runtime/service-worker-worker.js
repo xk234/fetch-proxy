@@ -2,7 +2,7 @@
 (() => {
  "use strict";
  const q=new URL(self.location.href).searchParams;
- const target=q.get("target"),script=q.get("script"),proxyScript=q.get("proxyScript"),scope=q.get("scope"),session=q.get("session")||"virtual",type=q.get("type")||"classic";
+ const target=q.get("target"),script=q.get("script"),scriptLoadURL=q.get("scriptLoadURL")||q.get("script"),proxyScript=q.get("proxyScript"),scope=q.get("scope"),session=q.get("session")||"virtual",type=q.get("type")||"classic";
  if(!target||!script||!scope){postMessage({type:"worker-error",error:"Missing virtual Service Worker metadata"});return}
  self.__XK_WORKER_TARGET__=target;self.__XK_WORKER_SESSION__=session;self.__XK_WORKER_SCRIPT__=script;
  const listeners=new Map(),nativeAdd=self.addEventListener.bind(self);
@@ -51,7 +51,7 @@
  if(type==="module"){
   import("/xk/runtime/worker.js").then(()=>import(proxyScript)).then(ready).catch(e=>postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)}));
  }else{
-  try{importScripts("/xk/runtime/worker.js");importScripts(script);ready()}
+  try{importScripts("/xk/runtime/worker.js");importScripts(scriptLoadURL);ready()}
   catch(e){postMessage({type:"worker-error",error:String(e?.stack||e?.message||e)})}
  }
 })();
