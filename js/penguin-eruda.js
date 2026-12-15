@@ -97,7 +97,7 @@ function loadN3xnMonaco(win, doc) {
         if (!response.ok) throw new Error("Monaco loader HTTP " + response.status + " at " + base);
         if (type.includes("text/html")) throw new Error("Monaco loader returned HTML at " + base);
         const source = await response.text();
-        if (!source || /^\\s*</.test(source) || !/requirejs|require\s*=|define\s*=/.test(source))
+        if (!source || /^\s*</.test(source) || !/requirejs|require\s*=|define\s*=/.test(source))
           throw new Error("Invalid AMD loader response at " + base);
 
         // A blob script is rejected by many proxied pages' script-src policies
