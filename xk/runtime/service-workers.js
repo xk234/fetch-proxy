@@ -6,6 +6,8 @@
  if(!meta||!("serviceWorker" in navigator)||typeof Worker!=="function")return;
  let target;try{target=new URL(meta.content)}catch(_){return}
  const container=navigator.serviceWorker;
+ const nativeControllerGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(container),"controller")?.get;
+ const getProxyController=()=>{try{return nativeControllerGetter?.call(container)||null}catch(_){return null}};
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
@@ -70,6 +72,9 @@
   if(!result.handled)return null;if(result.error)throw new TypeError("Service Worker fetch handler failed: "+result.error);
   return new Response(result.body,{status:result.status,statusText:result.statusText,headers:result.headers})
  };
+ const announceProxyClient=()=>{try{getProxyController()?.postMessage({type:"DEXX_VIRTUAL_SW_READY",origin:target.origin,target:target.href})}catch(_){}};
+ container.addEventListener("controllerchange",announceProxyClient);
+ announceProxyClient();
  container.addEventListener("message",async event=>{
   const d=event.data||{};if(d.type!=="DEXX_VIRTUAL_SW_FETCH")return;
   const port=event.ports?.[0];if(!port)return;
