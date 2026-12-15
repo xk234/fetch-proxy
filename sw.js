@@ -41,6 +41,15 @@ self.addEventListener("fetch",event=>{
   })());
   return;
  }
+ if(url.origin===self.location.origin&&isLocalAsset(url.pathname)&&url.pathname!=="/"&&event.clientId){
+  event.respondWith((async()=>{
+   let client=null;try{client=await self.clients.get(event.clientId)}catch(_){}
+   if(!client||client.type==="window")return fetch(request);
+   const session=await X.getSessionForEvent(event);if(!session)return fetch(request);
+   return X.fetchTarget(request,session.target,session,event);
+  })());
+  return;
+ }
  if(url.origin!==self.location.origin){
   event.respondWith((async()=>{const virtual=await X.dispatchVirtualServiceWorker(request,request.url,event);return virtual||fetch(request)})());
   return;
