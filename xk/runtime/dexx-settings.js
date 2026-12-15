@@ -161,9 +161,9 @@
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
     if(data.action==="capture-keybind"){event.source.postMessage({type:"N3XN_DEXX_SETTINGS_CAPTURE",action:data.keyAction},location.origin);return}
-    if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);if(data.which==="d")position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});else position(f5,F5_KEY,{x:12,y:innerHeight-100});return}
-    if(data.action==="warm-monaco"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_WARM_ALL"});return}
-    if(data.action==="monaco-status"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_STATUS"});return}
+    if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);applyStyle(activeSettings);return}
+    if(data.action==="warm-monaco"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_WARM_ALL"});else event.source.postMessage({type:"N3XN_MONACO_PROGRESS",phase:"error",error:"This page is not controlled by the FetchProxy service worker."},location.origin);return}
+    if(data.action==="monaco-status"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_STATUS"});else event.source.postMessage({type:"N3XN_MONACO_PROGRESS",phase:"error",error:"This page is not controlled by the FetchProxy service worker."},location.origin);return}
     if(data.action==="ready"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};if(data.settings)applySettings(data.settings)}
   }
   window.addEventListener("message",onAppMessage);
