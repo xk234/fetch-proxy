@@ -28,14 +28,9 @@
   const style = document.createElement("style");
   style.textContent = `
     :host{all:initial;color-scheme:dark}
-    .dock{position:fixed;z-index:2147483647;display:flex;align-items:center;justify-content:center;min-width:42px;height:40px;padding:0 12px;border:1px solid #ff5268;border-radius:12px;background:rgba(12,15,24,.94);color:#ff8796;font:800 13px system-ui,sans-serif;box-shadow:0 5px 22px #0008;cursor:grab;touch-action:none;user-select:none}
-    .dock:active{cursor:grabbing}
-    .panel{position:fixed;z-index:2147483646;right:12px;bottom:60px;width:min(470px,calc(100vw - 24px));height:min(760px,calc(100vh - 84px));border:1px solid #344257;border-radius:12px;overflow:hidden;background:#080b12;box-shadow:0 18px 70px #000b;display:none}
-    .panel.open{display:block}
-    .panel .dexx-app-host{display:block;width:100%;height:100%;min-height:0;background:#080b12}
     .f5{position:fixed;z-index:2147483645;max-width:min(440px,calc(100vw - 24px));max-height:40vh;overflow:auto;padding:9px 12px;border:1px solid #ff526855;border-radius:9px;background:rgba(7,11,18,.92);color:#d9e2ef;font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px #0008;touch-action:none;user-select:none;cursor:grab}
     .f5:active{cursor:grabbing}
-    .f5[hidden],.dock[hidden]{display:none}
+    .f5[hidden]{display:none}
     @media(max-width:600px){.panel{right:8px;bottom:56px;width:calc(100vw - 16px);height:calc(100vh - 70px)}}
   `;
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
@@ -146,7 +141,6 @@
     }catch(_){}
   }
   const appInstances=new Set();
-  let panelApp=null;
   const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.7.0";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
