@@ -18,7 +18,7 @@
   const h=self["on"+type];if(typeof h==="function"){const r=h.call(self,event);if(r?.then)waits.push(r)}await settle(waits)
  };
  class ExtendableEvent extends Event{constructor(type){super(type);this.__waits=[]}waitUntil(p){this.__waits.push(Promise.resolve(p))}}
- class FetchEvent extends ExtendableEvent{constructor(data){super("fetch");this.request=new Request(data.url,{method:data.method,headers:data.headers,body:data.body||undefined,redirect:data.redirect||"follow",cache:data.cache||"default"});this.clientId="dexx-virtual-client";this.resultingClientId="";this.isReload=false;this.preloadResponse=Promise.resolve(undefined);this.handled=false;this.responsePromise=null}
+ class FetchEvent extends ExtendableEvent{constructor(data){super("fetch");this.request=new Request(data.url,{method:data.method,headers:data.headers,body:data.body||undefined,redirect:data.redirect||"follow",cache:data.cache||"default"});try{Object.defineProperty(this.request,"destination",{configurable:true,value:data.destination||""});Object.defineProperty(this.request,"mode",{configurable:true,value:data.mode||"cors"})}catch(_){}this.clientId="dexx-virtual-client";this.resultingClientId="";this.isReload=false;this.preloadResponse=Promise.resolve(undefined);this.handled=false;this.responsePromise=null}
   respondWith(p){if(this.handled)throw new DOMException("respondWith called twice","InvalidStateError");this.handled=true;this.responsePromise=Promise.resolve(p)}
  }
  const client={id:"dexx-virtual-client",type:"window",frameType:"top-level",url:target,visibilityState:"visible",focused:true,postMessage(data){postMessage({type:"client-message",data})}};
