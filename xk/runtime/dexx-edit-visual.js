@@ -127,25 +127,55 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const onMove=e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<4)return;if(!drag.started){drag.started=true;save();try{drag.node.setPointerCapture(e.pointerId)}catch(_){}}drag.node.style.position=drag.position==="static"?"relative":drag.position;drag.node.style.left=(drag.left+dx)+"px";drag.node.style.top=(drag.top+dy)+"px";e.preventDefault();return}const n=point(e);if(n&&n!==selected)n.setAttribute("data-dexx-onpage-hover","1")};
  const onDown=e=>{if(e.button!==0||bar.contains(e.target)||editing)return;const n=point(e);if(!n)return;select(n);drag={node:n,x:e.clientX,y:e.clientY,left:parseFloat(win.getComputedStyle(n).left)||0,top:parseFloat(win.getComputedStyle(n).top)||0,position:win.getComputedStyle(n).position,started:false};e.preventDefault();};
  const onUp=()=>{if(!drag)return;const moved=drag.started;drag=null;if(moved)say("Position updated · live on page.")};
- const onClick=e=>{if(bar.contains(e.target))return;e.preventDefault();e.stopPropagation();if(editing)return;const n=point(e);if(n)select(n)};
+ const onClick=e=>{
+  if(bar.contains(e.target))return;
+  const inEditable=editing&&selected&&(e.target===selected||selected.contains(e.target));
+  const link=e.target?.closest?.("a[href],area[href],[role=link]");
+  if(!inEditable||link)e.preventDefault();
+  e.stopPropagation();
+  if(editing)return;
+  const n=point(e);if(n)select(n)
+ };
  const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){editing=false;if(selected)selected.contentEditable="false";editBtn.textContent="Text: off";say("Text editing off.")}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
 
+ let erudaDragActive=false;
+ const eventPath=e=>{try{return e.composedPath?.()||[]}catch(_){return[]}};
+ const isErudaLauncherEvent=e=>eventPath(e).some(n=>n&&(
+   n.id==="eruda"||n.classList?.contains?.("eruda-entry-btn")||
+   n.closest?.("#eruda,.eruda-container,.eruda-entry-btn")||
+   n.hasAttribute?.("data-eruda")
+ ));
+ const isErudaDragContinuation=e=>erudaDragActive&&[
+   "pointermove","pointerup","pointercancel","mousemove","mouseup","touchmove","touchend","touchcancel"
+ ].includes(e.type);
  const pageEventFirewall=e=>{
    if(bar.contains(e.target))return;
+   const launcherEvent=isErudaLauncherEvent(e);
+   if(launcherEvent&&["pointerdown","mousedown","touchstart"].includes(e.type)){
+     erudaDragActive=true;
+     return;
+   }
+   if(launcherEvent||isErudaDragContinuation(e)){
+     if(["pointerup","pointercancel","mouseup","touchend","touchcancel"].includes(e.type))erudaDragActive=false;
+     return;
+   }
    if(e.type==="pointermove")onMove(e);
    else if(e.type==="pointerdown")onDown(e);
    else if(e.type==="pointerup"||e.type==="pointercancel")onUp(e);
    else if(["click","auxclick","dblclick"].includes(e.type))onClick(e);
-   else if(e.type==="keydown"||e.type==="keyup")onKey(e);
+   else if(e.type==="keydown"||e.type==="keyup"){
+     onKey(e);
+     if(e.type==="keydown"&&e.key==="Enter"&&e.target?.closest?.("a[href],area[href],[role=link]"))e.preventDefault();
+   }
    else if(["submit","reset","contextmenu"].includes(e.type)){e.preventDefault();e.stopPropagation()}
    else if(e.type==="focusin")onFocusIn(e);
    else if(e.type==="focusout")onFocusOut();
    else if(["input","change"].includes(e.type)&&(!editing||!selected?.contains(e.target))){e.preventDefault();e.stopPropagation()}
    e.stopImmediatePropagation();
  };
- const firewallEvents=["pointermove","pointerdown","pointerup","pointercancel","click","auxclick","dblclick","mousedown","mouseup","mouseover","mouseout","mousemove","touchstart","touchmove","touchend","touchcancel","wheel","keydown","keyup","keypress","submit","reset","contextmenu","dragstart","drop","focusin","focusout","input","change"];
- const installFirewall=()=>firewallEvents.forEach(type=>doc.addEventListener(type,pageEventFirewall,true));
- const removeFirewall=()=>firewallEvents.forEach(type=>doc.removeEventListener(type,pageEventFirewall,true));
+ const firewallEvents=["pointermove","pointerdown","pointerup","pointercancel","pointerenter","pointerleave","pointerover","pointerout","click","auxclick","dblclick","mousedown","mouseup","mouseenter","mouseleave","mouseover","mouseout","mousemove","touchstart","touchmove","touchend","touchcancel","wheel","keydown","keyup","keypress","submit","reset","contextmenu","dragstart","drop","focus","blur","focusin","focusout","beforeinput","input","change","compositionstart","compositionupdate","compositionend"];
+ const installFirewall=()=>firewallEvents.forEach(type=>win.addEventListener(type,pageEventFirewall,true));
+ const removeFirewall=()=>firewallEvents.forEach(type=>win.removeEventListener(type,pageEventFirewall,true));
  const pauseStyle=doc.createElement("style");
  pauseStyle.dataset.dexxOnpageUi="1";
  pauseStyle.textContent="*,*::before,*::after{animation-play-state:paused!important;scroll-behavior:auto!important}";
