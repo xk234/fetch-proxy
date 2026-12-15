@@ -13,3 +13,8 @@
 #dexx-fetchproxy-settings-toggle{position:fixed;z-index:2147483645;right:14px;bottom:14px;width:38px;height:38px;border:1px solid rgba(255,51,79,.7);border-radius:7px;background:#080b12;color:#ff5268;font:700 15px ui-monospace,monospace;box-shadow:0 5px 20px #0009;cursor:pointer}
 #dexx-fetchproxy-settings-toggle:focus-visible,#dexx-fetchproxy-settings button:focus-visible,#dexx-fetchproxy-settings select:focus-visible,#dexx-fetchproxy-settings input:focus-visible{outline:1px solid #ff334f;outline-offset:2px;box-shadow:0 0 0 2px #ff334f29}
 @media(max-width:520px){#dexx-fetchproxy-settings{right:7px;top:7px;width:calc(100vw - 14px);max-height:calc(100vh - 14px)}}
+/* Eruda-hosted DexX tool: inline panel, no second floating overlay. */
+#dexx-fetchproxy-settings.dxp-embedded{position:relative!important;inset:auto!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none!important;animation:none!important}
+#dexx-fetchproxy-settings.dxp-embedded .dxp-head{position:relative;top:auto}
+#dexx-fetchproxy-settings.dxp-embedded .dxp-body{max-height:none;overflow:visible}
+#dexx-fetchproxy-settings.dxp-embedded .dxp-status{position:relative}
