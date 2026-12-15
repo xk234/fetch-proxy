@@ -4,7 +4,7 @@
  const q=new URL(self.location.href).searchParams;
  const target=q.get("target"),script=q.get("script"),scriptLoadURL=q.get("scriptLoadURL")||q.get("script"),proxyScript=q.get("proxyScript"),scope=q.get("scope"),session=q.get("session")||"virtual",type=q.get("type")||"classic";
  if(!target||!script||!scope){postMessage({type:"worker-error",error:"Missing virtual Service Worker metadata"});return}
- self.__XK_WORKER_TARGET__=target;self.__XK_WORKER_SESSION__=session;self.__XK_WORKER_SCRIPT__=script;
+ self.__XK_PROXY_ORIGIN__=new URL(self.location.href).origin;self.__XK_WORKER_TARGET__=target;self.__XK_WORKER_SESSION__=session;self.__XK_WORKER_SCRIPT__=script;
  const listeners=new Map(),nativeAdd=self.addEventListener.bind(self);
  self.addEventListener=function(type,fn,options){
   if(["install","activate","fetch","message","sync","periodicsync","push","notificationclick","notificationclose"].includes(type)){
