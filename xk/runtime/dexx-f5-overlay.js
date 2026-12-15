@@ -9,7 +9,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  const handles=[];
  for(const edge of ["n","s","e","w","ne","nw","se","sw"]){const h=doc.createElement("i");h.dataset.f5Resize=edge;h.setAttribute("aria-hidden","true");h.style.cssText="position:absolute;z-index:2;display:none;touch-action:none";node.append(h);handles.push(h)}
  const style=doc.createElement("style");style.textContent=`
- .f5{position:fixed;box-sizing:border-box;min-width:140px;max-width:calc(100vw - 12px);min-height:36px;max-height:calc(100vh - 12px);overflow:hidden;touch-action:none;user-select:none;cursor:grab;transition:opacity .16s ease}
+ .f5{position:fixed;z-index:2147483647!important;box-sizing:border-box;min-width:140px;max-width:calc(100vw - 12px);min-height:36px;max-height:calc(100vh - 12px);overflow:hidden;touch-action:none;user-select:none;cursor:grab;transition:opacity .16s ease}
  .f5 .f5-content{pointer-events:none}
  .f5 [data-f5-resize]{display:none}
  .f5.f5-hover [data-f5-resize],.f5.f5-active [data-f5-resize]{display:block}
