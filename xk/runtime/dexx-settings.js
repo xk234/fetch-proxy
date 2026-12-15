@@ -4,6 +4,7 @@
   const ROOT_ID = "__dexx_fetchproxy_settings_host";
   const TARGET = (() => { try { return new URL(document.querySelector('meta[name="xk-proxy-target"]')?.content || location.href).href; } catch (_) { return location.href; } })();
   const TARGET_ORIGIN = (() => { try { return new URL(TARGET).origin; } catch (_) { return location.origin; } })();
+  const NATIVE_USER_AGENT = navigator.userAgent;
   const D_KEY = "n3xn_dexx_d_position_v1";
   const F5_KEY = "n3xn_dexx_f5_position_v1";
   const KEYBINDS_KEY = "n3xn_dexx_keybinds_v1";
@@ -144,7 +145,9 @@
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
     const origin=TARGET_ORIGIN;
-    const message={type:"N3XN_DEXX_WINDOW_SETTINGS",...s,targetOrigin:origin,scope:"window"};
+    const profileAgents={laptop:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36",pc:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36",phone:"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36",ipod:"Mozilla/5.0 (iPod touch; CPU iPhone OS 12_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1.2 Mobile/15E148 Safari/604.1",tablet:"Mozilla/5.0 (iPad; CPU OS 13_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Mobile/15E148 Safari/604.1",chromebook:"Mozilla/5.0 (X11; CrOS x86_64 130.0.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",windows:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"};
+    const userAgent=String(s.userAgent||profileAgents[s.deviceProfile]||NATIVE_USER_AGENT).slice(0,512);
+    const message={type:"N3XN_DEXX_WINDOW_SETTINGS",...s,userAgent,targetOrigin:origin,scope:"window"};
     try{navigator.serviceWorker?.controller?.postMessage(message)}catch(_){}
     applyStyle(s);
     window.__DEXX_SETTINGS__=s;
