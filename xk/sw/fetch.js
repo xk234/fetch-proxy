@@ -1,4 +1,4 @@
-/* Session-aware upstream fetch with fail-open, complete-response HTML injection. */
+/* Session-aware upstream fetch with isolated, fail-open Eruda injection. */
 (() => {
  const X=self.XKSW;
  X.isNavigation=request=>request.mode==="navigate"||["document","iframe"].includes(request.destination);
@@ -20,8 +20,6 @@
   const isTopLevelDocument=request.mode==="navigate"&&request.destination==="document"&&request.method==="GET";
   const headers=new Headers(response.headers);
   const upstreamCsp=isTopLevelDocument?(headers.get("content-security-policy")||""):"";
-  // Only the top-level HTML document gets the Scramjet-style CSP bypass.
-  // Preserve the original policy as inert metadata; keep report-only intact.
   if(isTopLevelDocument&&upstreamCsp){
    headers.set("x-xk-upstream-csp",upstreamCsp);
    headers.delete("content-security-policy");
@@ -29,19 +27,11 @@
   for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options"])headers.delete(name);
   const safe=X.applyProxyResponseHeaders(headers,finalTarget,X.isNavigation(request));
   const safeResponse=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
-  // Only top-level navigations are rewritten initially. Subframes, scripts,
-  // stylesheets, APIs, media, downloads, ranges and all other resources pass
-  // through without body transformation or CSP changes.
   if(isTopLevelDocument){
    const injected=await X.injectDocument(safeResponse,finalTarget,session,request);
    if(!injected.headers.has("x-xk-runtime-injected")){
-    // Fail open: if HTML parsing/rewrite cannot complete, restore the original
-    // enforcing CSP rather than silently weakening a page we did not inject.
     const fallbackHeaders=new Headers(injected.headers);
-    if(upstreamCsp){
-     fallbackHeaders.set("content-security-policy",upstreamCsp);
-     fallbackHeaders.delete("x-xk-upstream-csp");
-    }
+    if(upstreamCsp){fallbackHeaders.set("content-security-policy",upstreamCsp);fallbackHeaders.delete("x-xk-upstream-csp");}
     return new Response(injected.body,{status:injected.status,statusText:injected.statusText,headers:fallbackHeaders});
    }
    return injected;
