@@ -11,7 +11,17 @@ export function createErudaAppearance(win=window){
  .eruda-entry-btn svg,.eruda-entry-btn svg *,.eruda-entry-btn .icon-tool,.eruda-entry-btn [class*="icon"]{color:${icon}!important;fill:${icon}!important;stroke:${icon}!important}
  .eruda-container{background:transparent!important;backdrop-filter:none!important}
  .eruda-container ._dev-tools{z-index:2147483647!important;background:${panel}!${""}important;background-color:rgba(${parseInt(panel.slice(1,3),16)},${parseInt(panel.slice(3,5),16)},${parseInt(panel.slice(5,7),16)},${alpha})!important;color:${text}!important;font-family:${font}!important;border:1px solid ${border}!important;border-radius:${radius}px!important;backdrop-filter:blur(${blur}px)!important;-webkit-backdrop-filter:blur(${blur}px)!important}
+
  .eruda-container ._dev-tools *{font-family:inherit}
+ .monaco-editor,.monaco-editor .monaco-editor-background,.monaco-editor .margin,.monaco-editor .minimap{background-color:${code}!important;color:${text}!important}
+ .monaco-editor .view-line,.monaco-editor .line-numbers,.monaco-editor .margin-view-overlays{color:${text}!important}
+ .monaco-editor .cursor{border-color:${accent}!important}
+ .monaco-editor .selected-text,.monaco-editor .view-overlays .current-line{background-color:${accent}22!important}
+ .monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.monaco-editor .parameter-hints-widget{background:${surface}!important;color:${text}!important;border-color:${border}!important}
+ .monaco-editor .suggest-widget .selected{background:${raised}!important;color:${accent}!important}
+ .eruda-container ._dev-tools .ep-visual{background:${bg}!important;color:${text}!important}
+ .eruda-container ._dev-tools .ep-visual button,.eruda-container ._dev-tools .ep-visual select,.eruda-container ._dev-tools .ep-visual input{background:${surface}!important;color:${text}!important;border-color:${border}!important}
+ 
  .eruda-container .eruda-tab,.eruda-container .eruda-tab .tab,.eruda-container .eruda-nav,.eruda-container .eruda-tools{background:${surface}!important;color:${text}!important;border-color:${border}!important}
  .eruda-container .eruda-tab .active,.eruda-container .eruda-tab .active:after,.eruda-container .active{border-color:${accent}!important;color:${accent}!important}
  .eruda-container input,.eruda-container textarea,.eruda-container select,.eruda-container .input{background:${code}!important;color:${text}!important;border-color:${border}!important;caret-color:${accent}!important}
@@ -29,7 +39,7 @@ export function createErudaAppearance(win=window){
  ${s.compact?".eruda-container ._dev-tools{font-size:12px!important}.eruda-container .eruda-tab{padding-top:5px!important;padding-bottom:5px!important}":""}
  `;
  if(style.textContent!==next)style.textContent=next};
- function attach(){const outer=win.eruda?._$el?.get?.(0);if(!outer)return false;try{outer.style.setProperty("z-index","2147483647","important")}catch(_){}root=outer.shadowRoot||outer;if(!root)return false;if(!style||!style.isConnected){style=root.querySelector("[data-dexx-eruda-appearance]");if(!style){style=win.document.createElement("style");style.dataset.dexxErudaAppearance="1";root.appendChild(style)}}css();return true}
+ function attach(){const outer=win.eruda?._$el?.get?.(0);if(!outer)return false;try{outer.style.setProperty("z-index","2147483647","important");for(const[k,v]of Object.entries({"--n3xn-eruda-bg":settings.theme?.bg||"#020704","--n3xn-eruda-panel":settings.theme?.panel||"#050d08","--n3xn-eruda-surface":settings.theme?.surface||"#09170d","--n3xn-eruda-raised":settings.theme?.raised||"#0d2112","--n3xn-eruda-text":settings.theme?.text||"#c8ffd5","--n3xn-eruda-muted":settings.theme?.muted||"#69a87b","--n3xn-eruda-accent":settings.theme?.accent||"#39ff14","--n3xn-eruda-border":settings.theme?.border||"#174b27","--n3xn-eruda-code":settings.theme?.code||"#010503"}))outer.style.setProperty(k,v)}catch(_){}root=outer.shadowRoot||outer;if(!root)return false;if(!style||!style.isConnected){style=root.querySelector("[data-dexx-eruda-appearance]");if(!style){style=win.document.createElement("style");style.dataset.dexxErudaAppearance="1";root.appendChild(style)}}css();return true}
  function apply(value={}){settings={...settings,...(value||{})};return attach()}
  const onSettings=e=>apply(e.detail||{});win.addEventListener("N3XN_DEXX_ERUDA_UI_SETTINGS",onSettings);
  if(!attach()){let attempts=0;timer=win.setInterval(()=>{if(attach()||++attempts>=40){win.clearInterval(timer);timer=null}},250)}
