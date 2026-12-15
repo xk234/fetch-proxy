@@ -187,5 +187,4 @@
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
   mount();
-  const existing=document.querySelector('meta[name="xk-proxy-target"]');if(existing?.content){const initial=window.__DEXX_SETTINGS__||{};applySettings(initial)}
 })();
