@@ -19,7 +19,7 @@ self.addEventListener("message",event=>X.handleMessage(event));
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}
- if(url.origin===self.location.origin&&(url.pathname.startsWith("/eruda/")||url.pathname.startsWith("/eruda-plugins/")||url.pathname==="/js/penguin-eruda.js")){event.respondWith(X.serveRuntimeAsset(request));return;}
+ if(url.origin===self.location.origin&&(url.pathname.startsWith("/eruda/")||url.pathname.startsWith("/eruda-plugins/")||url.pathname==="/js/penguin-eruda.js"||url.pathname.startsWith("/xk/runtime/dexx-")||url.pathname.startsWith("/xk/runtime/dexx-settings/"))){event.respondWith(X.serveRuntimeAsset(request));return;}
  if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
