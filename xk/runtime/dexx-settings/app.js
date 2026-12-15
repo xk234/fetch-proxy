@@ -8,9 +8,8 @@ const GLOBAL_KEY="n3xn_dexx_window_defaults_v1";
 const SITE_KEY="n3xn_dexx_site_window_settings_v1";
 const IDENTITY_KEY="n3xn_dexx_identity_overrides_v1";
 const KEYBINDS_KEY="n3xn_dexx_keybinds_v1";
-const D_POSITION_KEY="n3xn_dexx_d_position_v1";
 const F5_POSITION_KEY="n3xn_dexx_f5_position_v1";
-const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",buttonDock:"bottom-right",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,deviceProfile:"auto",userAgent:"",titleOverride:"",faviconOverride:""};
+const defaults={language:"en-US",region:"US",englishFirst:true,webrtc:"block",cloak:true,brightness:100,contrast:100,saturation:100,zoom:100,graphics:"auto",dock:"bottom",extraInfo:false,fps:false,f5Location:true,f5Title:true,f5Network:true,f5Viewport:true,deviceProfile:"auto",userAgent:"",titleOverride:"",faviconOverride:""};
 
 export function mountDexXSettings(root,bridge={}) {
   if(!root?.appendChild)throw new TypeError("DexX settings require a ShadowRoot or element.");
@@ -43,7 +42,7 @@ export function mountDexXSettings(root,bridge={}) {
   const checkbox=(parent,label)=>{const wrap=el("label",{class:"check"}),control=el("input",{type:"checkbox"});wrap.append(control,el("span",{},label));parent.append(wrap);return control};
   const range=(parent,label,min,max)=>{const wrap=el("label",{class:"field"}),head=el("span",{class:"range-head"}),name=el("span",{},label),out=el("output",{},"100%"),control=el("input",{type:"range",min,max,step:5});head.append(name,out);wrap.append(head,control);parent.append(wrap);control.addEventListener("input",()=>out.textContent=control.value+"%");return control};
   const post=data=>{try{bridge.post?.(data)}catch(error){status("Settings action failed: "+error.message)}};
-  const ctx={el,button,section,note,select,input,checkbox,range,defaults,GLOBAL_KEY,SITE_KEY,IDENTITY_KEY,KEYBINDS_KEY,D_POSITION_KEY,F5_POSITION_KEY,target,siteKey,
+  const ctx={el,button,section,note,select,input,checkbox,range,defaults,GLOBAL_KEY,SITE_KEY,IDENTITY_KEY,KEYBINDS_KEY,F5_POSITION_KEY,target,siteKey,
     get scope(){return scope},set scope(v){scope=v==="window"?"window":"global"},
     get global(){return global},set global(v){global=v},get sites(){return sites},set sites(v){sites=v},
     get identity(){return identity},set identity(v){identity=v},get keybinds(){return keybinds},set keybinds(v){keybinds=v},
@@ -52,7 +51,7 @@ export function mountDexXSettings(root,bridge={}) {
     saveScope(values){if(scope==="global"){global={...defaults,...values};write(GLOBAL_KEY,global)}else{sites[siteKey]={...defaults,...values};write(SITE_KEY,sites)}post({action:"apply",settings:this.effective(),targetOrigin:new URL(target).origin,scope:"window"});status("Saved "+scope+" settings · "+siteKey+" · new requests and supported page controls updated")},
     saveIdentity(){write(IDENTITY_KEY,identity);post({action:"identity",identity,settings:this.effective()});status("Saved title / favicon overrides")},
     saveKeybinds(){write(KEYBINDS_KEY,keybinds);post({action:"keybinds",keybinds});status("Saved global keyboard shortcuts")},
-    resetPosition(which){try{win.localStorage.removeItem(which==="d"?D_POSITION_KEY:F5_POSITION_KEY)}catch(_){}post({action:"reset-position",which});status("Reset "+(which==="d"?"D button":"F5 overlay")+" position")}
+    resetPosition(){try{win.localStorage.removeItem(F5_POSITION_KEY)}catch(_){}post({action:"reset-position",which:"f5"});status("Reset F5 overlay position")}
   };
   const modules=[["window","Window Settings",renderWindow],["identity","Identity & Keybinds",renderIdentity],["site","Site Data",renderSiteData],["proxy","Proxy Info",renderProxyInfo],["offline","Offline & Monaco",renderOffline]];
   function render(id){active=id;const page=el("div",{class:"module"});content.replaceChildren(page);const mod=modules.find(x=>x[0]===id);if(mod)try{mod[2](page,ctx)}catch(error){page.append(el("pre",{class:"danger"},error.message||error))}for(const tab of tabs.children)tab.setAttribute("aria-selected",String(tab.dataset.id===id))}
