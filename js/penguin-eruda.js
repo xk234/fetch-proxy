@@ -886,12 +886,12 @@ function installPenguinEruda(doc, openPanel = false) {
     };
 
     function installDexXErudaTool(win) {
-      if (!win || !win.eruda || win.__n3xnDexXErudaToolRegistered || win.eruda._isInit === true) return false;
+      if (!win || !win.eruda || win.__n3xnDexXErudaToolInstalled || win.eruda._isInit !== true) return false;
       const settings = win.__DEXX_FETCHPROXY_SETTINGS__;
       if (!settings || typeof settings.mountInto !== "function") return false;
       try {
         win.eruda.add({
-          name: "dexx",
+          name: "DexX",
           init($el) {
             const host = $el && typeof $el.get === "function" ? $el.get(0) :
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
@@ -907,7 +907,7 @@ function installPenguinEruda(doc, openPanel = false) {
           hide() {},
           destroy() { try { settings.unmount && settings.unmount(); } catch (_) {} }
         });
-        win.__n3xnDexXErudaToolRegistered = true;
+        win.__n3xnDexXErudaToolInstalled = true;
         return true;
       } catch (error) {
         win.console.warn("[DexX Eruda] Could not register settings tool:", error);
@@ -930,9 +930,8 @@ function installPenguinEruda(doc, openPanel = false) {
           if (!win.__n3xnErudaInitPromise) {
             win.__n3xnErudaInitPromise = Promise.resolve().then(() => {
               if (win.eruda._isInit !== true) {
-                const dexxToolRegistered = installDexXErudaTool(win);
                 win.eruda.init({
-                  tool: ["console", "elements", "network", "resources", "sources", "info", "snippets", ...(dexxToolRegistered ? ["dexx"] : [])],
+                  tool: ["console", "elements", "network", "resources", "sources", "info", "snippets"],
                   useShadowDom: true,
                   autoScale: true,
                   defaults: getPenguinErudaPrefs(win),
@@ -949,6 +948,8 @@ function installPenguinEruda(doc, openPanel = false) {
             });
           }
           await win.__n3xnErudaInitPromise;
+          // Eruda's public add() API is only active after init(). Register the isolated DexX iframe tool afterward; it no longer moves page-level settings DOM.
+          installDexXErudaTool(win);
 
           if (win.__n3xnRuntimeMonitor) win.__n3xnRuntimeMonitor.installTool(win.eruda);
           const consoleTool = win.eruda.get && win.eruda.get("console");
