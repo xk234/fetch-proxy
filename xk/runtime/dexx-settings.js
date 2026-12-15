@@ -34,5 +34,36 @@
  reset.addEventListener("click",async()=>{try{if(scope==="global"){global={...defaults};await write(GLOBAL_KEY,global)}else{delete sites[siteKey];await write(WINDOW_KEY,sites)}render();emit();status.textContent="Reset "+scope+" settings"}catch(error){status.textContent="Reset failed: "+(error.message||error)}});
  const open=()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))render()};toggle.addEventListener("click",open);close.addEventListener("click",()=>panel.classList.remove("open"));document.addEventListener("keydown",event=>{if(event.key==="Escape")panel.classList.remove("open")});
  window.addEventListener("message",event=>{if(event.data?.type==="N3XN_DEXX_WINDOW_SETTINGS_REQUEST")emit()});
- window.__DEXX_FETCHPROXY_SETTINGS__={open,close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,mountInto(host){if(!host)return false;toggle.remove();panel.classList.add("dxp-embedded");panel.classList.remove("open");const style=el("style");style.textContent="#dexx-fetchproxy-settings{color:#f2f4f8;font:12px/1.5 ui-monospace,monospace;color-scheme:dark}#dexx-fetchproxy-settings .dxp-head{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #303846}#dexx-fetchproxy-settings .dxp-brand{font-weight:800;letter-spacing:.08em;color:#ff5268}#dexx-fetchproxy-settings .dxp-sub,#dexx-fetchproxy-settings .dxp-note{color:#9aa6b5;font-size:11px}#dexx-fetchproxy-settings .dxp-close{display:none}#dexx-fetchproxy-settings .dxp-tabs{display:flex;gap:6px;margin:12px 0}#dexx-fetchproxy-settings button,#dexx-fetchproxy-settings select,#dexx-fetchproxy-settings input{font:inherit;color:inherit;background:#151c28;border:1px solid #394455;border-radius:5px;padding:7px}#dexx-fetchproxy-settings button{cursor:pointer}#dexx-fetchproxy-settings button[aria-pressed=true],#dexx-fetchproxy-settings .dxp-primary{border-color:#ff5268;color:#ff8292}#dexx-fetchproxy-settings .dxp-body{display:grid;gap:12px}#dexx-fetchproxy-settings .dxp-section{display:grid;gap:8px;padding:10px;border:1px solid #303846;border-radius:6px}#dexx-fetchproxy-settings .dxp-section h3{margin:0;color:#ff8292}#dexx-fetchproxy-settings .dxp-section label{display:grid;gap:5px}#dexx-fetchproxy-settings .dxp-check{display:flex!important;align-items:center}#dexx-fetchproxy-settings .dxp-actions{display:flex;gap:8px;flex-wrap:wrap}#dexx-fetchproxy-settings .dxp-status{padding:8px 0;color:#9aa6b5}#dexx-fetchproxy-settings.dxp-embedded{position:relative!important;inset:auto!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none!important;animation:none!important}";host.appendChild(style);host.appendChild(panel);return true;},unmount(){panel.classList.remove("dxp-embedded");if(document.body&&!panel.isConnected)document.body.appendChild(panel);}};load();
+ window.__DEXX_FETCHPROXY_SETTINGS__={open,close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,mountInto(host){
+  if(!host||!host.appendChild)return false;
+  try{
+   toggle.remove();
+   panel.classList.add("dxp-embedded");
+   panel.classList.remove("open");
+   panel.style.setProperty("display","block","important");
+   panel.style.setProperty("position","relative","important");
+   panel.style.setProperty("visibility","visible","important");
+   panel.style.setProperty("opacity","1","important");
+   panel.style.setProperty("width","100%","important");
+   panel.style.setProperty("height","auto","important");
+   panel.style.setProperty("max-height","none","important");
+   panel.style.setProperty("overflow","visible","important");
+   panel.style.setProperty("transform","none","important");
+   host.style.setProperty("display","block","important");
+   host.style.setProperty("width","100%","important");
+   host.style.setProperty("height","auto","important");
+   host.style.setProperty("min-height","180px","important");
+   host.style.setProperty("overflow","visible","important");
+   const style=el("style");
+   style.textContent="#dexx-fetchproxy-settings{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none!important;animation:none!important;color:#f2f4f8;font:12px/1.5 ui-monospace,monospace;color-scheme:dark}#dexx-fetchproxy-settings *{box-sizing:border-box}#dexx-fetchproxy-settings .dxp-head{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #303846}#dexx-fetchproxy-settings .dxp-brand{font-weight:800;letter-spacing:.08em;color:#ff5268}#dexx-fetchproxy-settings .dxp-sub,#dexx-fetchproxy-settings .dxp-note{color:#9aa6b5;font-size:11px}#dexx-fetchproxy-settings .dxp-close{display:none}#dexx-fetchproxy-settings .dxp-tabs{display:flex;gap:6px;margin:12px 0}#dexx-fetchproxy-settings button,#dexx-fetchproxy-settings select,#dexx-fetchproxy-settings input{font:inherit;color:inherit;background:#151c28;border:1px solid #394455;border-radius:5px;padding:7px}#dexx-fetchproxy-settings button{cursor:pointer}#dexx-fetchproxy-settings button[aria-pressed=true],#dexx-fetchproxy-settings .dxp-primary{border-color:#ff5268;color:#ff8292}#dexx-fetchproxy-settings .dxp-body{display:grid;gap:12px;padding:8px 0}#dexx-fetchproxy-settings .dxp-section{display:grid;gap:8px;padding:10px;border:1px solid #303846;border-radius:6px;margin:0}#dexx-fetchproxy-settings .dxp-section h3{margin:0;color:#ff8292}#dexx-fetchproxy-settings .dxp-section label{display:grid;gap:5px}#dexx-fetchproxy-settings .dxp-check{display:flex!important;align-items:center}#dexx-fetchproxy-settings .dxp-actions{display:flex;gap:8px;flex-wrap:wrap}#dexx-fetchproxy-settings .dxp-status{padding:8px 0;color:#9aa6b5}#dexx-fetchproxy-settings .dxp-note{margin:8px 0;color:#9aa6b5}";
+   host.appendChild(style);
+   if(panel.parentNode!==host)host.appendChild(panel);
+   else host.appendChild(panel);
+   panel.dataset.dexxMounted="true";
+   return true;
+  }catch(error){
+   try{status.textContent="Could not mount settings: "+(error.message||error)}catch(_){}
+   return false;
+  }
+  },unmount(){panel.classList.remove("dxp-embedded");if(document.body&&!panel.isConnected)document.body.appendChild(panel);}};load();
 })();
