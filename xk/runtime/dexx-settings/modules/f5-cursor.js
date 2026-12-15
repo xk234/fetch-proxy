@@ -3,9 +3,9 @@ export function render(root,c){
  const current=()=>c.scope==="global"?{...c.defaults,...c.global}:{...c.defaults,...c.global,...(c.sites[c.siteKey]||{})};
  const look=c.section(root,"F5 / FPS appearance");
  const textMode=c.select(look,"Text color mode",[["custom","Choose a color"],["opposite","Opposite of what's behind the overlay"]]);
- const textColor=c.input(look,"Text color","color"),textOpacity=c.range(look,"Text opacity",10,100);
+ const textColor=c.input(look,"Text color","color"),textOpacity=c.range(look,"Text opacity",0,100);
  const threshold=c.range(look,"Opposite-color brightness threshold",0,255);
- const background=c.input(look,"Background color","color"),opacity=c.range(look,"Background opacity",10,100);
+ const background=c.input(look,"Background color","color"),opacity=c.range(look,"Background opacity",0,100);
  const font=c.select(look,"Font family",[["ui-monospace,monospace","Monospace"],["system-ui,sans-serif","System UI"],["Arial,sans-serif","Arial"],["Verdana,sans-serif","Verdana"],["Georgia,serif","Georgia"],["custom","Custom font stack"]]);
  const customFont=c.input(look,"Custom font stack","text","e.g. Inter, system-ui, sans-serif");
  const fontSize=c.range(look,"Font size (px)",8,28),weight=c.select(look,"Font weight",[["300","Light"],["400","Normal"],["500","Medium"],["600","Semi-bold"],["700","Bold"],["800","Extra bold"],["900","Black"]]);
