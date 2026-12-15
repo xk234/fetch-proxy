@@ -11,13 +11,13 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  const style=doc.createElement("style");style.textContent=`
  .f5{position:fixed;z-index:2147483647!important;box-sizing:border-box;min-width:240px;max-width:calc(100vw - 12px);min-height:88px;max-height:calc(100vh - 12px);overflow:hidden;touch-action:none;user-select:none;cursor:grab;transition:opacity .16s ease}
  .f5 .f5-content{pointer-events:none;display:block;min-width:0;overflow:hidden;overflow-wrap:anywhere}
- .f5 [data-f5-resize]{opacity:0;transition:opacity .12s ease,background .12s ease;pointer-events:auto;background:var(--dexx-f5-resize,var(--n3xn-eruda-accent,#39ff14));box-shadow:0 0 0 2px #0009,0 0 9px var(--dexx-f5-resize,var(--n3xn-eruda-accent,#39ff14));border-radius:8px}
+ .f5 [data-f5-resize]{opacity:0;transition:opacity .12s ease,background .12s ease;pointer-events:auto;background:var(--dexx-f5-resize,var(--n3xn-eruda-accent,#39ff14));box-shadow:0 0 0 1px #0005,0 0 4px color-mix(in srgb,var(--dexx-f5-resize,var(--n3xn-eruda-accent,#39ff14)) 42%,transparent);border-radius:6px}
  .f5.f5-hover [data-f5-resize],.f5.f5-active [data-f5-resize],.f5:focus-within [data-f5-resize]{opacity:.95}
  .f5 [data-f5-resize="n"],.f5 [data-f5-resize="s"]{left:22px;right:22px;height:12px;cursor:ns-resize}
  .f5 [data-f5-resize="n"]{top:-3px}.f5 [data-f5-resize="s"]{bottom:-3px}
  .f5 [data-f5-resize="e"],.f5 [data-f5-resize="w"]{top:22px;bottom:22px;width:12px;cursor:ew-resize}
  .f5 [data-f5-resize="e"]{right:-3px}.f5 [data-f5-resize="w"]{left:-3px}
- .f5 [data-f5-resize="ne"],.f5 [data-f5-resize="nw"],.f5 [data-f5-resize="se"],.f5 [data-f5-resize="sw"]{width:18px;height:18px;border:2px solid #fff;border-radius:50%}
+ .f5 [data-f5-resize="ne"],.f5 [data-f5-resize="nw"],.f5 [data-f5-resize="se"],.f5 [data-f5-resize="sw"]{width:14px;height:14px;border:1px solid #ffffffa8;border-radius:50%}
  .f5 [data-f5-resize="ne"]{right:-3px;top:-3px;cursor:nesw-resize}.f5 [data-f5-resize="nw"]{left:-3px;top:-3px;cursor:nwse-resize}
  .f5 [data-f5-resize="se"]{right:-3px;bottom:-3px;cursor:nwse-resize}.f5 [data-f5-resize="sw"]{left:-3px;bottom:-3px;cursor:nesw-resize}
  .f5.f5-active{cursor:grabbing}.f5.f5-anchor-mode{cursor:default}
