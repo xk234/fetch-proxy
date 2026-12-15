@@ -20,7 +20,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  .f5 [data-f5-resize="ne"],.f5 [data-f5-resize="nw"],.f5 [data-f5-resize="se"],.f5 [data-f5-resize="sw"]{width:12px;height:12px}
  .f5 [data-f5-resize="ne"]{right:-2px;top:-2px;cursor:nesw-resize}.f5 [data-f5-resize="nw"]{left:-2px;top:-2px;cursor:nwse-resize}
  .f5 [data-f5-resize="se"]{right:-2px;bottom:-2px;cursor:nwse-resize}.f5 [data-f5-resize="sw"]{left:-2px;bottom:-2px;cursor:nesw-resize}
- .f5.f5-active{cursor:grabbing}
+ .f5.f5-active{cursor:grabbing}.f5.f5-anchor-mode{cursor:default}.f5.f5-anchor-mode [data-f5-resize]{display:none!important}
  .f5[hidden]{display:none!important}`;
  const styleRoot=node.getRootNode?.();(styleRoot?.appendChild?styleRoot:(doc.head||doc.documentElement)).appendChild(style);
  const clamp=(x,y,w=node.offsetWidth,h=node.offsetHeight)=>({x:Math.max(0,Math.min(win.innerWidth-w,x)),y:Math.max(0,Math.min(win.innerHeight-h,y))});
@@ -36,7 +36,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  function autoFit(){if(!settings.f5AutoFit)return;const r=node.getBoundingClientRect(),lines=content.textContent.split("\n"),longest=Math.max(1,...lines.map(x=>x.length));const base=Math.max(8,Math.min(28,Number(settings.f5FontSize??11)));const byWidth=Math.max(8,Math.min(base,(r.width-24)/(longest*.61)));const lineHeight=Math.max(1,Math.min(2.4,Number(settings.f5LineHeight??1.5)));const byHeight=Math.max(8,Math.min(base,(r.height-16)/(Math.max(1,lines.length)*lineHeight)));node.style.fontSize=Math.min(base,byWidth,byHeight)+"px"}
  function setVisibility(){const idle=locked?Number(settings.f5LockedOpacity??5):Number(settings.f5IdleOpacity??18);node.style.opacity=String(Math.max(0,Math.min(1,(hovered||drag||resize)?1:idle/100)));node.style.pointerEvents=locked?"none":"auto";node.classList.toggle("f5-hover",hovered&&!locked);node.classList.toggle("f5-active",!!(drag||resize))}
  function render(){
-  const s=settings,show=!!(s.extraInfo||s.fps);node.hidden=!show;if(!show){if(raf){win.cancelAnimationFrame(raf);raf=0}return}
+  const s=settings,show=!!(s.extraInfo||s.fps);node.classList.toggle("f5-anchor-mode",s.f5Mode==="hover-eruda");node.hidden=!show;if(!show){if(raf){win.cancelAnimationFrame(raf);raf=0}return}
   const lines=[];
   if(s.extraInfo){if(s.f5ShowHeading!==false)lines.push("F5 · DEXX PAGE INFO");if(s.f5Title!==false&&s.f5ShowTitle!==false)lines.push("TITLE "+(doc.title||"(untitled)"));
    if(s.f5Location!==false&&s.f5ShowLocation!==false){const full=String(target),limit=Math.max(12,Math.min(80,Number(s.f5DestinationLimit??32)));lines.push("DESTINATION "+(full.length>limit?full.slice(0,limit-1)+"…":full));node.title=full.length>limit?full:""}else node.title="";
