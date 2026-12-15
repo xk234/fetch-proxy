@@ -35,7 +35,7 @@
   let f5Overlay=null,cursorController=null,webRtcController=null,f5Anchor=null,f5AnchorTimer=0,f5AnchorRaf=0,f5Hover=false,erudaShadowObserver=null,observedErudaShadow=null;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.37").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.38").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
