@@ -1,8 +1,8 @@
 /* Partition shared communication and CacheStorage namespaces. */
 (() => {
  const X=window.__XK_PROXY__;if(!X||window.__XK_STORAGE_CHANNELS__)return;window.__XK_STORAGE_CHANNELS__=true;
- const hash=value=>{let h=2166136261;for(const c of value){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return(h>>>0).toString(36);},prefix="__xk_"+hash(X.origin)+"__";
- if(typeof window.BroadcastChannel==="function"){const Native=window.BroadcastChannel;window.BroadcastChannel=new Proxy(Native,{construct(Target,args){return new Target(prefix+String(args[0]||""));}});}
+ const hash=value=>{let h=2166136261;for(const c of value){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return(h>>>0).toString(36);},prefix="__xk_"+hash(X.origin)+"__",channelPrefix="xk:"+hash(X.origin)+":";
+ if(typeof window.BroadcastChannel==="function"&&!window.__DEXX_SW_BROADCAST_CHANNELS__){const Native=window.BroadcastChannel;window.BroadcastChannel=new Proxy(Native,{construct(Target,args){return new Target(channelPrefix+String(args[0]||""));}});}
  if(window.caches&&!window.__DEXX_SW_CACHE_PARTITIONED__){
   const c=window.caches,open=c.open.bind(c),del=c.delete.bind(c),has=c.has.bind(c),match=c.match.bind(c),keys=c.keys.bind(c);
   const toTarget=input=>{
