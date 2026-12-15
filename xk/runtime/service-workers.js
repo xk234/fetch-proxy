@@ -50,7 +50,7 @@
   update(){return update(this.scope)}
   unregister(){return unregister(this.scope)}
  }
- const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);const worker=new WorkerFacade(record);reg.installing=worker;emit(reg,"updatefound");
+ const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);let worker;try{worker=new WorkerFacade(record)}catch(error){regs.delete(record.scope);save();throw error}reg.installing=worker;emit(reg,"updatefound");
   try{await worker.ready;
    if(!record.installed){await worker.call({type:"lifecycle",event:"install"});record.installed=true;save();}
    worker.state="installed";emit(worker,"statechange");reg.installing=null;
