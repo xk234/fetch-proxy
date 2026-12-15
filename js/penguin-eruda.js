@@ -976,7 +976,10 @@ function installPenguinEruda(doc, openPanel = false) {
           }
           const elementsTool = win.eruda.get && win.eruda.get("elements");
           if (elementsTool && elementsTool.config && elementsTool.config.set) {
-            elementsTool.config.set("overrideEventTarget", true);
+            // Keep the Elements inspector available without globally wrapping
+            // every page addEventListener/removeEventListener call. Listener
+            // tracking is opt-in inspection work, not background instrumentation.
+            elementsTool.config.set("overrideEventTarget", false);
           }
           installN3xnErudaEnhancements(win, doc);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
