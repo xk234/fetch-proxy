@@ -95,16 +95,24 @@
   let fpsValue=0,frames=0,lastFps=performance.now();
   function tick(){frames++;const now=performance.now();if(now-lastFps>=1000){fpsValue=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;if(activeSettings.fps)renderF5(activeSettings)}requestAnimationFrame(tick)}
   requestAnimationFrame(tick);
+  let lastPageTitle=document.title,lastAppliedTitle="";
   function applyIdentity(settings) {
     const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};
     const title=settings.titleOverride||identity.title||"";
     const favicon=settings.faviconOverride||identity.favicon||"";
-    if(title&&document.title!==title)document.title=title;
+    if(title){
+      if(document.title!==title&&document.title!==lastAppliedTitle)lastPageTitle=document.title;
+      if(document.title!==title)document.title=title;
+      lastAppliedTitle=title;
+    }else{
+      if(lastAppliedTitle&&document.title===lastAppliedTitle)document.title=lastPageTitle;
+      lastAppliedTitle="";
+    }
+    let icon=document.querySelector('link[data-dexx-identity-icon]');
     if(favicon&&(/^(https?:|data:image\/)/i.test(favicon))){
-      let icon=document.querySelector('link[data-dexx-identity-icon]');
       if(!icon){icon=document.createElement("link");icon.rel="icon";icon.dataset.dexxIdentityIcon="1";(document.head||document.documentElement).appendChild(icon)}
       if(icon.href!==favicon)icon.href=favicon;
-    }
+    }else if(icon)icon.remove();
   }
   function applyDevice(settings) {
     const profiles={
@@ -124,7 +132,7 @@
     if(ua){set("userAgent",ua);set("appVersion",ua.slice(8))}else{restore("userAgent");restore("appVersion")}
     if(settings.language&&settings.language!=="auto"){set("language",settings.language);set("languages",[settings.language,settings.language.split("-")[0]])}else{restore("language");restore("languages")}
   }
-  const identityObserver=new MutationObserver(()=>applyIdentity(activeSettings));
+  const identityObserver=new MutationObserver(()=>{const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};const override=activeSettings.titleOverride||identity.title||"";if(override&&document.title!==override&&document.title!==lastAppliedTitle)lastPageTitle=document.title;applyIdentity(activeSettings)});
   identityObserver.observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href","rel"]});
   const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia};
   function applyWebRTC(allow) {
