@@ -66,7 +66,7 @@
   if(options.type&&options.type!=="classic"&&options.type!=="module")throw new TypeError("Invalid Service Worker type.");
   const rec={script,scope,target:target.href,session:proxySession,type:options.type==="module"?"module":"classic",updateViaCache:["all","imports","none"].includes(options.updateViaCache)?options.updateViaCache:"imports",createdAt:Date.now()};
   const old=regs.get(scope);if(old&&old.record.script===script)return old;if(old)await unregister(scope);
-  const reg=await boot(rec);save();return reg
+  const reg=await boot(rec);save();announceProxyClient();return reg
  };
  const workerFetch=async(reg,request)=>{
   const active=reg?.active;if(!active||active.state!=="activated")return null;
@@ -75,9 +75,8 @@
   if(!result.handled)return null;if(result.error)throw new TypeError("Service Worker fetch handler failed: "+result.error);
   return new Response(result.body,{status:result.status,statusText:result.statusText,headers:result.headers})
  };
- const announceProxyClient=()=>{try{getProxyController()?.postMessage({type:"DEXX_VIRTUAL_SW_READY",origin:target.origin,target:target.href})}catch(_){}};
+ const announceProxyClient=()=>{try{if(matching()?.active)getProxyController()?.postMessage({type:"DEXX_VIRTUAL_SW_READY",origin:target.origin,target:target.href});else getProxyController()?.postMessage({type:"DEXX_VIRTUAL_SW_OFF",origin:target.origin})}catch(_){}};
  container.addEventListener("controllerchange",announceProxyClient);
- announceProxyClient();
  container.addEventListener("message",async event=>{
   const d=event.data||{};if(d.type!=="DEXX_VIRTUAL_SW_FETCH")return;
   const port=event.ports?.[0];if(!port)return;
@@ -89,7 +88,7 @@
    port.postMessage({handled:true,status:response.status,statusText:response.statusText,headers:[...response.headers],body},[body]);
   }catch(error){port.postMessage({handled:true,error:String(error?.message||error)})}
  });
- const restore=async()=>{for(const rec of load()){if(!rec?.target||new URL(rec.target).origin!==target.origin||new URL(".",rec.target).pathname!==base||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController()};
+ const restore=async()=>{for(const rec of load()){if(!rec?.target||new URL(rec.target).origin!==target.origin||new URL(".",rec.target).pathname!==base||!rec.script||!rec.scope)continue;try{await boot(rec)}catch(e){console.warn("[DexX SW] Registration restore failed",rec.script,e)}}syncController();announceProxyClient()};
  const ready=restore().then(()=>matching()||new Promise(resolve=>{const check=()=>{const r=matching();if(r?.active){container.removeEventListener("controllerchange",check);resolve(r)}};container.addEventListener("controllerchange",check)}));
  const define=(name,value)=>{try{Object.defineProperty(container,name,{configurable:true,value})}catch(e){console.warn("[DexX SW] API shim unavailable:",name,e)}};
  define("register",register);
