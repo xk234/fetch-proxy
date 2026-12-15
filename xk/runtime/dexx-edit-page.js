@@ -1,7 +1,7 @@
 /* DexX / Eruda Edit Page tool.
  * Direct page editing with isolated UI, lazy Monaco enhancement, and safe teardown.
  */
-export function installEditPageTool(win = window, doc = win.document) {
+export function installEditPageTool(win = window, doc = win.document, loadMonaco = null) {
   if (!win?.eruda || !doc || win.__n3xnEditPageInstalled) return false;
   const eruda = win.eruda;
   const tool = {
@@ -11,7 +11,7 @@ export function installEditPageTool(win = window, doc = win.document) {
       this.host = $el?.get?.(0) || $el?.[0] || $el;
       this.mount();
     },
-    show() { this.$el?.show?.(); this.layout?.(); return this; },
+    show() { this.$el?.show?.(); this.layout?.(); this.ensureMonaco?.(); return this; },
     hide() { this.$el?.hide?.(); return this; },
     destroy() { this.dispose?.(); this.$el?.remove?.(); }
   };
@@ -287,25 +287,28 @@ export function installEditPageTool(win = window, doc = win.document) {
     });
     const initial = snapshot();
     baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
-    // Monaco is an enhancement, not a dependency: the editor stays usable offline
-    // with its native textarea if Monaco has not already been loaded by Sources.
-    if (win.monaco?.editor) {
-      try {
+    this.ensureMonaco = () => {
+      if (editor || !loadMonaco || disposed) return;
+      const currentValue = getCode();
+      const fallbackHost = code;
+      setStatus("Loading the locally cached Monaco editor…");
+      Promise.resolve().then(() => loadMonaco()).then(() => {
+        if (disposed || !fallbackHost.isConnected || !win.monaco?.editor) return;
         const editorHost = doc.createElement("div");
-        editorHost.className = "ep-code ep-hidden";
-        code.replaceWith(editorHost);
+        editorHost.className = "ep-code";
+        fallbackHost.replaceWith(editorHost);
         this.codeHost = editorHost;
         editor = win.monaco.editor.create(editorHost, {
-          value: initial, language: "html", theme: "vs-dark", automaticLayout: true,
-          minimap: {enabled:false}, fontSize:12, wordWrap:"on", scrollBeyondLastLine:false,
-          tabSize:2, lineNumbers:"on", renderLineHighlight:"line"
+          value: currentValue, language: "html", theme: "n3xn-eruda-live",
+          automaticLayout: true, minimap: {enabled:false}, fontSize:12,
+          wordWrap:"on", scrollBeyondLastLine:false, tabSize:2,
+          lineNumbers:"on", renderLineHighlight:"line"
         });
         editor.onDidChangeModelContent(() => { setStatus("Unsaved code changes."); });
         this.layout = () => editor?.layout();
-        const codeModeButton = $("[data-mode=code]");
-        codeModeButton.addEventListener("click", () => win.requestAnimationFrame(() => editor?.layout()));
-      } catch (error) { setStatus("Monaco unavailable; native code editor remains active. " + (error.message || error)); }
-    }
+        setStatus("Monaco ready • HTML source editing enabled.");
+      }).catch(error => setStatus("Monaco unavailable; native editor remains usable. " + (error.message || error)));
+    };
     this.dispose = () => { disposed = true; blocksiObserver?.disconnect(); blocksiObserver = null; try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
