@@ -1,0 +1,244 @@
+/* DexX / Eruda Edit Page tool.
+ * Direct page editing with isolated UI, lazy Monaco enhancement, and safe teardown.
+ */
+export function installEditPageTool(win = window, doc = win.document) {
+  if (!win?.eruda || !doc || win.__n3xnEditPageInstalled) return false;
+  const eruda = win.eruda;
+  const tool = {
+    name: "Edit Page",
+    init($el) {
+      this.$el = $el;
+      this.host = $el?.get?.(0) || $el?.[0] || $el;
+      this.mount();
+    },
+    show() { this.$el?.show?.(); this.layout?.(); return this; },
+    hide() { this.$el?.hide?.(); return this; },
+    destroy() { this.dispose?.(); this.$el?.remove?.(); }
+  };
+  tool.mount = function () {
+    const host = this.host;
+    if (!host) return;
+    host.replaceChildren();
+    host.style.cssText = "width:100%;height:100%;min-height:0;overflow:hidden;box-sizing:border-box;";
+    const root = doc.createElement("section");
+    root.className = "n3xn-edit-page";
+    root.innerHTML = `
+      <style>
+        .n3xn-edit-page{height:100%;min-height:0;display:flex;flex-direction:column;background:#0b1019;color:#e8eef8;font:13px system-ui;overflow:hidden}
+        .n3xn-edit-page *{box-sizing:border-box}
+        .n3xn-edit-page button,.n3xn-edit-page select,.n3xn-edit-page input{font:inherit;color:inherit;background:#172235;border:1px solid #34445e;border-radius:6px;padding:6px 9px}
+        .n3xn-edit-page button{cursor:pointer}.n3xn-edit-page button[aria-pressed=true],.n3xn-edit-page button.active{border-color:#258bff;background:#12345a}
+        .n3xn-edit-page button:disabled{opacity:.4;cursor:not-allowed}
+        .n3xn-edit-page .ep-top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #26364d;flex-wrap:wrap}
+        .n3xn-edit-page .ep-title{font-weight:700;margin-right:auto}.n3xn-edit-page .ep-status{padding:5px 9px;color:#9fb0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .n3xn-edit-page .ep-toolbar{display:flex;gap:5px;align-items:center;padding:7px;flex-wrap:wrap;border-bottom:1px solid #26364d}
+        .n3xn-edit-page .ep-work{flex:1;min-height:0;position:relative;overflow:hidden}
+        .n3xn-edit-page .ep-code,.n3xn-edit-page .ep-visual{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;resize:none;padding:12px;background:#080d15;color:#dbeafe;font:12px/1.5 ui-monospace,monospace;tab-size:2}
+        .n3xn-edit-page .ep-visual{overflow:auto;padding:18px;font:14px/1.55 system-ui;background:#fff;color:#172033;outline:0}
+        .n3xn-edit-page .ep-visual[contenteditable=true]{outline:2px solid #258bff;outline-offset:-2px}
+        .n3xn-edit-page .ep-hidden{display:none!important}
+        .n3xn-edit-page .ep-help{padding:5px 9px;color:#91a4bf;font-size:11px;border-top:1px solid #26364d}
+      </style>
+      <div class="ep-top">
+        <span class="ep-title">Edit Page</span>
+        <button type="button" data-mode="code" aria-pressed="true">‹code› Code</button>
+        <button type="button" data-mode="visual" aria-pressed="false">‹visual› Visual</button>
+        <button type="button" data-action="refresh">Refresh snapshot</button>
+        <button type="button" data-action="export">Export HTML</button>
+        <button type="button" data-action="undo">Undo</button>
+        <button type="button" data-action="redo">Redo</button>
+      </div>
+      <div class="ep-toolbar" data-code-tools>
+        <button type="button" data-action="apply-code">Apply code</button>
+        <button type="button" data-action="format">Format HTML</button>
+        <button type="button" data-action="find">Find</button>
+        <label>Indent <select data-indent><option value="2">2</option><option value="4">4</option><option value="tab">Tab</option></select></label>
+      </div>
+      <div class="ep-toolbar ep-hidden" data-visual-tools>
+        <button type="button" data-action="toggle-edit" aria-pressed="false">Enable editing</button>
+        <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
+        <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
+        <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
+        <button type="button" data-action="link">Link</button><button type="button" data-action="image">Image</button>
+        <button type="button" data-action="color">Text color</button><button type="button" data-action="remove-format">Clear format</button>
+        <button type="button" data-action="duplicate">Duplicate</button><button type="button" data-action="delete">Delete</button>
+        <button type="button" data-action="up">Move up</button><button type="button" data-action="down">Move down</button>
+        <button type="button" data-action="inspect">Inspect selection</button>
+      </div>
+      <div class="ep-work">
+        <textarea class="ep-code" spellcheck="false" aria-label="HTML source editor"></textarea>
+        <article class="ep-visual ep-hidden" aria-label="Visual page editor"></article>
+      </div>
+      <div class="ep-status" role="status">Ready. Code edits apply to the live body; scripts and Eruda-owned nodes are protected.</div>
+      <div class="ep-help">Visual mode is a direct contenteditable editing surface. Changes are local to the current page and are not saved to its server.</div>
+    `;
+    host.appendChild(root);
+    this.root = root;
+    const $ = (selector) => root.querySelector(selector);
+    const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status");
+    let mode = "code", editable = false, editor = null, history = [], historyIndex = -1;
+    let baseline = "", disposed = false;
+    const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
+    const snapshot = () => {
+      const clone = doc.body.cloneNode(true);
+      clone.querySelectorAll("[data-eruda],.eruda-container,.eruda-entry-btn,[data-n3xn-edit-page-ui]").forEach(node => node.remove());
+      clone.querySelectorAll("script").forEach(node => node.remove());
+      return clone.innerHTML;
+    };
+    const remember = (value) => {
+      if (historyIndex >= 0 && history[historyIndex] === value) return;
+      history = history.slice(0, historyIndex + 1);
+      history.push(value);
+      if (history.length > 40) history.shift();
+      historyIndex = history.length - 1;
+    };
+    const setCode = (value) => {
+      if (editor) editor.setValue(value);
+      code.value = value;
+    };
+    const getCode = () => editor ? editor.getValue() : code.value;
+    const refresh = () => {
+      baseline = snapshot();
+      setCode(baseline);
+      visual.innerHTML = baseline;
+      remember(baseline);
+      setStatus("Snapshot refreshed from the live page.");
+    };
+    const isProtected = (node) => !!(node?.nodeType === 1 && (
+      node.shadowRoot || node.matches?.("script,style,link,meta,.eruda-container,.eruda-entry-btn,[data-eruda],[data-n3xn-edit-page-ui]")
+    ));
+    const patchChildren = (live, target) => {
+      const desired = Array.from(target.childNodes).filter(node => !(node.nodeType === 1 && node.localName === "script"));
+      const existing = Array.from(live.childNodes).filter(node => !isProtected(node));
+      let cursor = 0;
+      for (const next of desired) {
+        const current = existing[cursor];
+        if (current && current.nodeType === next.nodeType &&
+            (current.nodeType !== 1 || (current.localName === next.localName && current.namespaceURI === next.namespaceURI))) {
+          if (current.nodeType === 3 || current.nodeType === 8) current.nodeValue = next.nodeValue;
+          else {
+            for (const attr of Array.from(current.attributes)) if (!next.hasAttribute(attr.name)) current.removeAttribute(attr.name);
+            for (const attr of Array.from(next.attributes)) current.setAttribute(attr.name, attr.value);
+            if (!isProtected(current) && !["input","textarea","select"].includes(current.localName)) patchChildren(current, next);
+          }
+          cursor++;
+        } else {
+          live.insertBefore(doc.importNode(next, true), current || null);
+        }
+      }
+      for (; cursor < existing.length; cursor++) existing[cursor].remove();
+    };
+    const applyCode = () => {
+      try {
+        const parsed = new win.DOMParser().parseFromString(getCode(), "text/html");
+        if (!parsed.body) throw new Error("Could not parse HTML.");
+        if (!win.confirm("Apply this HTML to the live page body? Scripts and Eruda UI are preserved; ordinary DOM content and attributes will change.")) return;
+        patchChildren(doc.body, parsed.body);
+        if (parsed.title) doc.title = parsed.title;
+        baseline = snapshot();
+        visual.innerHTML = baseline;
+        remember(baseline);
+        setStatus("HTML applied to the live page. Scripts were not executed.");
+      } catch (error) { setStatus("Apply failed: " + (error.message || error)); }
+    };
+    const setMode = (next) => {
+      mode = next;
+      code.classList.toggle("ep-hidden", next !== "code");
+      visual.classList.toggle("ep-hidden", next !== "visual");
+      $("[data-code-tools]").classList.toggle("ep-hidden", next !== "code");
+      $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
+      root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
+      if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
+      else if (editor) editor.layout();
+    };
+    const selectedElement = () => {
+      const selection = win.getSelection();
+      let node = selection?.anchorNode;
+      if (node?.nodeType === 3) node = node.parentElement;
+      return node && visual.contains(node) ? node : null;
+    };
+    const command = (name, value) => { visual.focus(); doc.execCommand(name, false, value); setCode(visual.innerHTML); };
+    root.addEventListener("click", async (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.mode) { setMode(button.dataset.mode); return; }
+      const action = button.dataset.action;
+      try {
+        if (action === "refresh") refresh();
+        else if (action === "apply-code") applyCode();
+        else if (action === "toggle-edit") {
+          editable = !editable; visual.contentEditable = String(editable);
+          button.setAttribute("aria-pressed", String(editable)); button.textContent = editable ? "Disable editing" : "Enable editing";
+          setStatus(editable ? "Visual editing enabled. Select and edit page content." : "Visual editing disabled.");
+        } else if (action === "format") {
+          const indent = $("[data-indent]").value;
+          const source = getCode().replace(/>\s*</g, ">\n<").replace(/\n{3,}/g, "\n\n");
+          setCode(source); setStatus("Basic HTML whitespace formatting applied; attributes and inline text preserved.");
+        } else if (action === "find") {
+          const query = win.prompt("Find text in HTML source:");
+          if (query) { const at = getCode().toLowerCase().indexOf(query.toLowerCase()); if (at >= 0) { code.focus(); code.setSelectionRange(at, at + query.length); } else setStatus("Text not found."); }
+        } else if (action === "export") {
+          const html = "<!doctype html>\n<html>\n<head><meta charset=\"utf-8\"><title>" + (doc.title || "Edited page") + "</title></head>\n<body>\n" + getCode() + "\n</body>\n</html>";
+          const url = win.URL.createObjectURL(new win.Blob([html], {type:"text/html;charset=utf-8"}));
+          const a = doc.createElement("a"); a.href = url; a.download = "edited-page.html"; a.click(); win.setTimeout(() => win.URL.revokeObjectURL(url), 1200);
+          setStatus("Exported edited-page.html.");
+        } else if (action === "undo" || action === "redo") {
+          const next = historyIndex + (action === "undo" ? -1 : 1);
+          if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next]; setStatus(action === "undo" ? "Undo." : "Redo."); }
+        } else if (action === "link") { const url = win.prompt("Link URL:"); if (url) command("createLink", url); }
+        else if (action === "image") { const url = win.prompt("Image URL:"); if (url) command("insertImage", url); }
+        else if (action === "color") { const color = win.prompt("CSS color:", "#258bff"); if (color) command("foreColor", color); }
+        else if (action === "remove-format") command("removeFormat");
+        else if (action === "duplicate" || action === "delete" || action === "up" || action === "down") {
+          const node = selectedElement();
+          if (!node || node === visual) { setStatus("Select an element in Visual mode first."); return; }
+          if (action === "duplicate") node.after(node.cloneNode(true));
+          if (action === "delete") node.remove();
+          if (action === "up" && node.previousElementSibling) node.parentNode.insertBefore(node, node.previousElementSibling);
+          if (action === "down" && node.nextElementSibling) node.parentNode.insertBefore(node.nextElementSibling, node);
+          setCode(visual.innerHTML);
+        } else if (action === "inspect") {
+          const node = selectedElement();
+          if (node) { eruda.get("elements")?.select?.(node); eruda.show("elements"); }
+        }
+      } catch (error) { setStatus("Action failed: " + (error.message || error)); }
+    });
+    root.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => command(button.dataset.command)));
+    $("[data-format]").addEventListener("change", event => { if (event.target.value) command("formatBlock", event.target.value); event.target.value = ""; });
+    code.addEventListener("input", () => setStatus("Unsaved code changes."));
+    visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
+    visual.addEventListener("click", event => {
+      if (!editable) return;
+      const target = event.target.closest("*");
+      if (target && target !== visual) {
+        visual.querySelectorAll("[data-ep-selected]").forEach(node => { node.style.outline = ""; node.removeAttribute("data-ep-selected"); });
+        target.dataset.epSelected = "1";
+        target.style.outline = "2px solid #258bff";
+      }
+    });
+    const initial = snapshot();
+    baseline = initial; setCode(initial); visual.innerHTML = initial; remember(initial);
+    // Monaco is an enhancement, not a dependency: the editor stays usable offline
+    // with its native textarea if Monaco has not already been loaded by Sources.
+    if (win.monaco?.editor) {
+      try {
+        const editorHost = doc.createElement("div");
+        editorHost.className = "ep-code ep-hidden";
+        code.replaceWith(editorHost);
+        this.codeHost = editorHost;
+        editor = win.monaco.editor.create(editorHost, {
+          value: initial, language: "html", theme: "vs-dark", automaticLayout: true,
+          minimap: {enabled:false}, fontSize:12, wordWrap:"on", scrollBeyondLastLine:false,
+          tabSize:2, lineNumbers:"on", renderLineHighlight:"line"
+        });
+        editor.onDidChangeModelContent(() => { setStatus("Unsaved code changes."); });
+        this.layout = () => editor?.layout();
+        const codeModeButton = $("[data-mode=code]");
+        codeModeButton.addEventListener("click", () => win.requestAnimationFrame(() => editor?.layout()));
+      } catch (error) { setStatus("Monaco unavailable; native code editor remains active. " + (error.message || error)); }
+    }
+    this.dispose = () => { disposed = true; try { editor?.dispose(); } catch (_) {} };
+  };
+  try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
+  catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
+}
