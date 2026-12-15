@@ -6,7 +6,7 @@
  X.dispatchVirtualServiceWorker=async(request,target,event)=>{
   if(request.headers.has("x-dexx-sw-bypass")||!event?.clientId)return null;
   let owner=X.virtualSWClients?.get(event.clientId);if(!owner)try{owner=await X.getState("virtual-sw-client:"+event.clientId)}catch(_){}
-  if(!owner||owner.origin!==new URL(target).origin)return null;
+  if(!owner||!owner.origin)return null;
   // Internal session redirects and proxy-owned assets are not site fetches.
   const path=new URL(request.url).pathname;
   if(path.startsWith("/__xk__/")||path.startsWith("/xk/")||path.startsWith("/eruda/")||path.startsWith("/monaco/"))return null;
