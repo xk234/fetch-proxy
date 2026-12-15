@@ -14,6 +14,16 @@
   };
   X.handleMessage = event => {
     const data = event.data || {};
+    if (data.type === "DEXX_VIRTUAL_SW_READY") {
+      const clientId = event.source?.id || "";
+      if (clientId && typeof data.origin === "string") {
+        X.virtualSWClients = X.virtualSWClients || new Map();
+        const record = { origin: data.origin, target: String(data.target || ""), updatedAt: Date.now() };
+        X.virtualSWClients.set(clientId, record);
+        event.waitUntil(X.setState("virtual-sw-client:" + clientId, record));
+      }
+      return;
+    }
     if (X.handleMonacoMessage && X.handleMonacoMessage(event, data)) return;
     if (data.type === "N3XN_DEXX_WINDOW_SETTINGS") {
       const clientId = event.source?.id || "";
