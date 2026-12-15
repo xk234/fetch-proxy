@@ -129,9 +129,35 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const onUp=()=>{if(!drag)return;const moved=drag.started;drag=null;if(moved)say("Position updated · live on page.")};
  const onClick=e=>{if(bar.contains(e.target))return;if(editing)return;const n=point(e);if(n){select(n);e.preventDefault();e.stopPropagation()}};
  const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){editing=false;if(selected)selected.contentEditable="false";editBtn.textContent="Text: off";say("Text editing off.")}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
+
+ const pageEventFirewall=e=>{
+   if(bar.contains(e.target))return;
+   if(e.type==="pointermove")onMove(e);
+   else if(e.type==="pointerdown")onDown(e);
+   else if(e.type==="pointerup"||e.type==="pointercancel")onUp(e);
+   else if(["click","auxclick","dblclick"].includes(e.type))onClick(e);
+   else if(e.type==="keydown"||e.type==="keyup")onKey(e);
+   else if(["submit","reset","contextmenu"].includes(e.type)){e.preventDefault();e.stopPropagation()}
+   else if(e.type==="focusin")onFocusIn(e);
+   else if(e.type==="focusout")onFocusOut();
+   else if(["input","change"].includes(e.type)&&(!editing||!selected?.contains(e.target))){e.preventDefault();e.stopPropagation()}
+   e.stopImmediatePropagation();
+ };
+ const firewallEvents=["pointermove","pointerdown","pointerup","pointercancel","click","auxclick","dblclick","mousedown","mouseup","mouseover","mouseout","mousemove","touchstart","touchmove","touchend","touchcancel","wheel","keydown","keyup","keypress","submit","reset","contextmenu","dragstart","drop","focusin","focusout","input","change"];
+ const installFirewall=()=>firewallEvents.forEach(type=>doc.addEventListener(type,pageEventFirewall,true));
+ const removeFirewall=()=>firewallEvents.forEach(type=>doc.removeEventListener(type,pageEventFirewall,true));
+ const pauseStyle=doc.createElement("style");
+ pauseStyle.dataset.dexxOnpageUi="1";
+ pauseStyle.textContent="*,*::before,*::after{animation-play-state:paused!important;scroll-behavior:auto!important}";
+ (doc.head||doc.documentElement).append(pauseStyle);
+ const pausedMedia=Array.from(doc.querySelectorAll("video,audio")).filter(media=>!media.paused);
+ pausedMedia.forEach(media=>{try{media.pause()}catch(_){}});
+ const originalWindowOpen=win.open;
+ let windowOpenPatched=false;
+ try{win.open=function(){say("Navigation blocked while editing.");return null};windowOpenPatched=true}catch(_){}
  const onFocusIn=e=>{if(editing&&selected&&(e.target===selected||selected.contains(e.target)))textEditBefore=state()};
  const onFocusOut=()=>{if(!textEditBefore)return;const after=state();if(after&&textEditBefore.html!==after.html){undo.push(textEditBefore);if(undo.length>40)undo.shift();redo.length=0;say("Text edit saved to undo history.")}textEditBefore=null};
- const finish=()=>{if(disposed)return;disposed=true;bar.remove();style.remove();body.removeEventListener("pointermove",onMove,true);body.removeEventListener("pointerdown",onDown,true);body.removeEventListener("pointerup",onUp,true);body.removeEventListener("click",onClick,true);doc.removeEventListener("keydown",onKey,true);doc.removeEventListener("focusin",onFocusIn,true);doc.removeEventListener("focusout",onFocusOut,true);if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
+ const finish=()=>{if(disposed)return;disposed=true;removeFirewall();bar.remove();style.remove();pauseStyle.remove();if(windowOpenPatched)try{win.open=originalWindowOpen}catch(_){}pausedMedia.forEach(media=>{if(media.isConnected)try{const p=media.play();p?.catch?.(()=>{})}catch(_){}});if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
  bar.addEventListener("click",e=>{
   const action=e.target.closest("button")?.dataset.action;if(!action)return;
   if(action==="edit"){editing=!editing;if(selected)selected.contentEditable=String(editing);editBtn.textContent="Text: "+(editing?"on":"off");say(editing?"Click text and edit directly.":"Text editing off.");}
@@ -149,6 +175,6 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
   else if((action==="up"||action==="down")&&selected){const sibling=action==="up"?selected.previousElementSibling:selected.nextElementSibling;if(sibling){historyPush();if(action==="up")selected.parentNode.insertBefore(selected,sibling);else selected.parentNode.insertBefore(sibling,selected);}}
   else if(action==="finish")finish()
  });
- doc.documentElement.append(bar);body.addEventListener("pointermove",onMove,true);body.addEventListener("pointerdown",onDown,true);body.addEventListener("pointerup",onUp,true);body.addEventListener("click",onClick,true);doc.addEventListener("keydown",onKey,true);doc.addEventListener("focusin",onFocusIn,true);doc.addEventListener("focusout",onFocusOut,true);
+ doc.documentElement.append(bar);installFirewall();
  say("Live editing active · select an element, then drag it to position.");return{finish,select,get selected(){return selected},destroy:finish};
 }
