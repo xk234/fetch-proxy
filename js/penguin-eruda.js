@@ -989,7 +989,7 @@ function installPenguinEruda(doc, openPanel = false) {
             }
           }
           if (!win.__n3xnEditPageLoader) {
-            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.36")
+            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.38")
               .then(({installEditPageTool}) => installEditPageTool(win, doc, () =>
                 loadN3xnMonaco(win, doc).then(base => new Promise((resolve, reject) =>
                   win.require(["vs/editor/editor.main"], () => resolve(base), reject)
