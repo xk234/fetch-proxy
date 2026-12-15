@@ -1157,7 +1157,7 @@ installPenguinEruda(document, false);
         if(!child||!child.defaultView)return;
         const href=String(frame.getAttribute("src")||"");
         const special=/^(?:blob:|about:srcdoc|javascript:)/i.test(href)||frame.hasAttribute("srcdoc");
-        if(special||child.readyState!=="loading")installPenguinEruda(child,false);
+        if(special)installPenguinEruda(child,false);
       }catch(_){}
     };
     frame.addEventListener("load",attempt,{passive:true});
