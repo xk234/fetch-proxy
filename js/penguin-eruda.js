@@ -240,7 +240,17 @@ function definePenguinMonacoTheme(win) {
 }
 
 function installN3xnErudaEnhancements(win, doc) {
-  if (!win || !doc || !win.eruda || win.__n3xnErudaUiInstalled) return;
+  if (!win || !doc || !win.eruda) return;
+  if (!win.__n3xnDexXErudaAppearanceLoader) {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.0").then(({createErudaAppearance}) => {
+      const controller = createErudaAppearance(win);
+      win.__n3xnDexXErudaAppearance = controller;
+      let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
+      controller.apply(saved.erudaButton||{});
+      win.addEventListener("N3XN_DEXX_ERUDA_UI_SETTINGS",event=>controller.apply(event.detail||{}));
+    }).catch(error=>win.console.warn("[DexX Eruda] Appearance module:",error));
+  }
+  if (win.__n3xnErudaUiInstalled) return;
   // Fetch theme CSS through the trusted parent shell, then inline it into
   // Eruda's shadow tree so Scramjet cannot rewrite the stylesheet URL.
   const erudaRoot = win.eruda._$el?.get?.(0);
