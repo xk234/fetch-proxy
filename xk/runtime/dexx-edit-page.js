@@ -88,15 +88,21 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const defineThemeForEditPage = (targetWindow) => {
       const monaco = targetWindow.monaco;
       if (!monaco?.editor) return "vs-dark";
+      const t=targetWindow.__DEXX_THEME__||{};
+      const pick=(key,fallback)=>/^#[0-9a-f]{6}$/i.test(String(t[key]||""))?t[key]:fallback;
+      const bg=pick("code","#010503"),panel=pick("surface","#09170d"),text=pick("text","#c8ffd5"),muted=pick("muted","#69a87b"),accent=pick("accent","#39ff14"),border=pick("border","#174b27");
       const name = "n3xn-eruda-edit-page";
       try {
         monaco.editor.defineTheme(name, {
-          base:"vs-dark", inherit:true, rules:[],
+          base:"vs-dark",inherit:true,rules:[],
           colors:{
-            "editor.background":"#090d15","editor.foreground":"#f2f4f8",
-            "editorCursor.foreground":"#ff334f","editor.selectionBackground":"#6b2335",
-            "editor.inactiveSelectionBackground":"#3b1c28","editorLineNumber.foreground":"#657080",
-            "editorLineNumber.activeForeground":"#f2f4f8","editor.lineHighlightBackground":"#ffffff08"
+            "editor.background":bg,"editor.foreground":text,"editorCursor.foreground":accent,
+            "editor.selectionBackground":accent+"44","editor.inactiveSelectionBackground":accent+"25",
+            "editorLineNumber.foreground":muted,"editorLineNumber.activeForeground":text,
+            "editor.lineHighlightBackground":accent+"0d","editorWidget.background":panel,
+            "editorWidget.border":border,"editorSuggestWidget.background":panel,
+            "editorSuggestWidget.border":border,"editorHoverWidget.background":panel,
+            "editorHoverWidget.border":border,"minimap.background":bg,"editorGutter.background":bg
           }
         });
         return name;
@@ -427,7 +433,9 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         setStatus("Monaco ready • HTML source editing enabled.");
       }).catch(error => setStatus("Monaco unavailable; native editor remains usable. " + (error.message || error)));
     };
-    this.dispose = () => { disposed = true; visualEditor?.destroy?.(); blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
+    this.onThemeChanged=()=>{if(win.monaco?.editor){const theme=defineThemeForEditPage(win);try{win.monaco.editor.setTheme(theme)}catch(_){}}};
+    win.addEventListener("N3XN_DEXX_THEME_CHANGED",this.onThemeChanged);
+    this.dispose = () => { disposed = true; win.removeEventListener("N3XN_DEXX_THEME_CHANGED",this.onThemeChanged); visualEditor?.destroy?.(); blocksiObserver?.disconnect(); blocksiObserver = null; try { this.editorResizeObserver?.disconnect(); } catch (_) {} try { editor?.dispose(); } catch (_) {} };
   };
   try { eruda.add(tool); win.__n3xnEditPageInstalled = true; return true; }
   catch (error) { win.console?.warn?.("[DexX Edit Page] Tool registration failed:", error); return false; }
