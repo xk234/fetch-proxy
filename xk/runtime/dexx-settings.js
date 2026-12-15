@@ -74,7 +74,7 @@
     document.documentElement.style.filter="brightness("+brightness+"%) contrast("+contrast+"%) saturate("+saturation+"%)";
     document.documentElement.style.zoom=zoom+"%";
     button.hidden=s.buttonDock==="hidden";
-    if(!readPos(D_KEY)) {
+    {
       const dock=s.buttonDock||"bottom-right";
       const rect=button.getBoundingClientRect();
       const coords=dock==="bottom-left"?{x:12,y:innerHeight-rect.height-12}:dock==="top-right"?{x:innerWidth-rect.width-12,y:64}:dock==="top-left"?{x:12,y:64}:dock==="left"?{x:12,y:innerHeight/2-rect.height/2}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight/2-rect.height/2}:{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12};
@@ -108,11 +108,9 @@
     if(s.fps)lines.push("FPS "+fpsValue);
     f5.textContent=lines.join("\n");
     const dock=s.dock||"bottom";
-    if(!readPos(F5_KEY)){
-      const rect=f5.getBoundingClientRect();
-      const coords=dock==="top"?{x:12,y:12}:dock==="left"?{x:12,y:innerHeight-rect.height-12}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12}:{x:12,y:innerHeight-rect.height-12};
-      position(f5,F5_KEY,coords);
-    }
+    const rect=f5.getBoundingClientRect();
+    const coords=dock==="top"?{x:12,y:12}:dock==="left"?{x:12,y:innerHeight-rect.height-12}:dock==="right"?{x:innerWidth-rect.width-12,y:innerHeight-rect.height-12}:{x:12,y:innerHeight-rect.height-12};
+    position(f5,F5_KEY,coords);
   }
   drag(f5,F5_KEY,null);
   let lastPageTitle=document.title,lastAppliedTitle="";
