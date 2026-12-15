@@ -947,7 +947,7 @@ function installPenguinEruda(doc, openPanel = false) {
           installDexXErudaTool(win);
           if (!win.__n3xnEditPageLoader) {
             win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.13")
-              .then(({installEditPageTool}) => installEditPageTool(win, doc, () => loadN3xnMonaco(win, doc).then(() => new Promise((resolve, reject) => win.require(["vs/editor/editor.main"], resolve, reject))))
+              .then(({installEditPageTool}) => installEditPageTool(win, doc, () => loadN3xnMonaco(win, doc).then(() => new Promise((resolve, reject) => win.require(["vs/editor/editor.main"], resolve, reject)))))
               .catch(error => { win.console.warn("[DexX Edit Page] Module load failed:", error); return false; });
           }
 
