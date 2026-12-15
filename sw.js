@@ -40,6 +40,9 @@ self.addEventListener("fetch",event=>{
    session=await X.getSessionForEvent(event);
    if(!session)return fetch(request);
    target=session.target;
+   const upstreamForWorker=X.buildUpstreamRequest(request,target);
+   const virtualResponse=await X.dispatchVirtualServiceWorker(request,upstreamForWorker.url,event);
+   if(virtualResponse)return virtualResponse;
    return await X.fetchTarget(request,target,session,event);
   }catch(error){
    console.error("[DexX FetchProxy] request failed",error);
