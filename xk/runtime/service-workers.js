@@ -28,19 +28,19 @@
    const q=new URLSearchParams({target:record.target,script:record.script,proxyScript:proxyPath(record.script,record.session||proxySession),scope:record.scope,session:record.session||proxySession,type:record.type||"classic"});
    this.worker=new Worker("/xk/runtime/service-worker-worker.js?"+q.toString(),{type:record.type||"classic",name:"DexX-SW-"+hash(record.scope)});
    this.ready=new Promise((resolve,reject)=>{this.resolveReady=resolve;this.rejectReady=reject});
-   this.worker.addEventListener("message",e=>this.receive(e.data||{}));
+   this.worker.addEventListener("message",e=>this.receive(e.data||{},e.ports||[]));
    this.worker.addEventListener("error",e=>this.fail(new Error(e.message||"Service Worker worker failed")));
   }
-  receive(d){if(d.type==="ready"){this.state="installed";emit(this,"statechange");this.resolveReady(this);return}
+  receive(d,ports=[]){if(d.type==="ready"){this.state="installed";emit(this,"statechange");this.resolveReady(this);return}
    if(d.type==="reply"){const p=this.pending.get(d.id);if(!p)return;this.pending.delete(d.id);d.error?p.reject(new Error(d.error)):p.resolve(d);return}
    if(d.type==="open-window"){try{window.open(pageRoute(d.url),"_blank","noopener")}catch(_){}}
    if(d.type==="unregister"){unregister(this.record.scope)}
    if(d.type==="update"){update(this.record.scope).catch(console.warn)}
-   if(d.type==="client-message")container.dispatchEvent(new MessageEvent("message",{data:d.data,source:this}));
+   if(d.type==="client-message")container.dispatchEvent(new MessageEvent("message",{data:d.data,ports}));
    if(d.type==="worker-error"){const error=new Error(d.error||"Virtual Service Worker script failed");console.warn("[DexX SW] Worker script error:",error);this.fail(error);}
   }
   call(data){return new Promise((resolve,reject)=>{const id=++this.seq;this.pending.set(id,{resolve,reject});this.worker.postMessage({...data,id})})}
-  postMessage(data){this.worker.postMessage({type:"message",data,origin:target.origin})}
+  postMessage(data,transfer=[]){this.worker.postMessage({type:"message",data,origin:target.origin},transfer)}
   terminate(){this.worker?.terminate();this.state="redundant";emit(this,"statechange");for(const p of this.pending.values())p.reject(new Error("Service Worker stopped"));this.pending.clear()}
   fail(e){this.state="redundant";emit(this,"statechange");this.rejectReady?.(e);for(const p of this.pending.values())p.reject(e);this.pending.clear()}
  }
