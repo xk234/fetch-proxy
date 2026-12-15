@@ -104,7 +104,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
  * the fixed toolbar is protected from selection and never enters page content. */
 export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},onExit=()=>{}}={}){
  const body=doc.body;if(!body)throw new Error("On-page editor requires document.body");
- let selected=null,drag=null,editing=false,disposed=false,undo=[],redo=[],historyTimer=0;
+ let selected=null,drag=null,editing=false,disposed=false,undo=[],redo=[],historyTimer=0,textEditBefore=null;
  const protectedNode=n=>!n||n.nodeType!==1||n===bar||n.closest?.("[data-dexx-onpage-ui]")||!!n.shadowRoot||n.hasAttribute("data-eruda")||/eruda|dexx-f5/i.test((n.id||"")+" "+(typeof n.className==="string"?n.className:""));
  const eligible=n=>n&&n.nodeType===1&&body.contains(n)&&!protectedNode(n)&&!["html","body","script","style","link","meta","head"].includes(n.localName);
  const bar=doc.createElement("div");bar.dataset.dexxOnpageUi="1";bar.setAttribute("role","toolbar");bar.setAttribute("aria-label","DexX on-page editor");
@@ -113,7 +113,8 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  (doc.head||doc.documentElement).append(style);
  const button=(label,action)=>{const b=doc.createElement("button");b.type="button";b.textContent=label;b.dataset.action=action;b.style.cssText="border:1px solid #39ff1466;border-radius:7px;padding:6px 9px;background:#102017;color:#e4ffe9;font:inherit;cursor:pointer";bar.append(b);return b};
  const title=doc.createElement("strong");title.textContent="DexX · On-page";title.style.cssText="padding:0 5px";bar.append(title);
- const editBtn=button("Text: off","edit"),undoBtn=button("Undo","undo"),redoBtn=button("Redo","redo"),dupBtn=button("Duplicate","duplicate"),delBtn=button("Delete","delete"),applyBtn=button("Finish","finish");
+ const editBtn=button("Text: off","edit"),undoBtn=button("Undo","undo"),redoBtn=button("Redo","redo"),dupBtn=button("Duplicate","duplicate"),delBtn=button("Delete","delete");
+ button("Add element","add");button("Edit CSS","css");button("Link","link");button("Image","image");button("Text color","color");button("Background","background");button("Hide/show","hide");button("Move up","up");button("Move down","down");button("Finish","finish");
  const status=doc.createElement("span");status.style.cssText="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8";bar.append(status);
  const say=s=>{status.textContent=s;onStatus(s)};
  const mark=()=>{body.querySelectorAll('[data-dexx-onpage-selected],[data-dexx-onpage-hover]').forEach(n=>{n.removeAttribute("data-dexx-onpage-selected");n.removeAttribute("data-dexx-onpage-hover")});if(selected?.isConnected)selected.setAttribute("data-dexx-onpage-selected","1")};
@@ -128,8 +129,26 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const onUp=()=>{if(!drag)return;const moved=drag.started;drag=null;if(moved)say("Position updated · live on page.")};
  const onClick=e=>{if(bar.contains(e.target))return;if(editing)return;const n=point(e);if(n){select(n);e.preventDefault();e.stopPropagation()}};
  const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){editing=false;if(selected)selected.contentEditable="false";editBtn.textContent="Text: off";say("Text editing off.")}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
- const finish=()=>{if(disposed)return;disposed=true;bar.remove();style.remove();body.removeEventListener("pointermove",onMove,true);body.removeEventListener("pointerdown",onDown,true);body.removeEventListener("pointerup",onUp,true);body.removeEventListener("click",onClick,true);doc.removeEventListener("keydown",onKey,true);if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
- bar.addEventListener("click",e=>{const action=e.target.closest("button")?.dataset.action;if(!action)return;if(action==="edit"){editing=!editing;if(selected)selected.contentEditable=String(editing);editBtn.textContent="Text: "+(editing?"on":"off");say(editing?"Click text and edit directly.":"Text editing off.");}else if(action==="undo"){const s=undo.pop();if(s){redo.push(state());applyState(s)}}else if(action==="redo"){const s=redo.pop();if(s){undo.push(state());applyState(s)}}else if(action==="duplicate"&&selected){historyPush();const c=selected.cloneNode(true);c.removeAttribute("data-dexx-onpage-selected");selected.after(c);select(c)}else if(action==="delete"&&selected){historyPush();selected.remove();selected=null;mark();say("Element deleted.")}else if(action==="finish")finish()});
- doc.documentElement.append(bar);body.addEventListener("pointermove",onMove,true);body.addEventListener("pointerdown",onDown,true);body.addEventListener("pointerup",onUp,true);body.addEventListener("click",onClick,true);doc.addEventListener("keydown",onKey,true);
+ const onFocusIn=e=>{if(editing&&selected&&(e.target===selected||selected.contains(e.target)))textEditBefore=state()};
+ const onFocusOut=()=>{if(!textEditBefore)return;const after=state();if(after&&textEditBefore.html!==after.html){undo.push(textEditBefore);if(undo.length>40)undo.shift();redo.length=0;say("Text edit saved to undo history.")}textEditBefore=null};
+ const finish=()=>{if(disposed)return;disposed=true;bar.remove();style.remove();body.removeEventListener("pointermove",onMove,true);body.removeEventListener("pointerdown",onDown,true);body.removeEventListener("pointerup",onUp,true);body.removeEventListener("click",onClick,true);doc.removeEventListener("keydown",onKey,true);doc.removeEventListener("focusin",onFocusIn,true);doc.removeEventListener("focusout",onFocusOut,true);if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
+ bar.addEventListener("click",e=>{
+  const action=e.target.closest("button")?.dataset.action;if(!action)return;
+  if(action==="edit"){editing=!editing;if(selected)selected.contentEditable=String(editing);editBtn.textContent="Text: "+(editing?"on":"off");say(editing?"Click text and edit directly.":"Text editing off.");}
+  else if(action==="undo"){const s=undo.pop();if(s){redo.push(state());applyState(s)}}
+  else if(action==="redo"){const s=redo.pop();if(s){undo.push(state());applyState(s)}}
+  else if(action==="duplicate"&&selected){historyPush();const c=selected.cloneNode(true);c.removeAttribute("data-dexx-onpage-selected");selected.after(c);select(c)}
+  else if(action==="delete"&&selected){historyPush();selected.remove();selected=null;mark();say("Element deleted.")}
+  else if(action==="add"){const tag=(win.prompt("Add element: div, section, p, h2, button, a, img…","section")||"").toLowerCase().trim();if(!/^[a-z][a-z0-9-]{0,30}$/.test(tag))return;const n=doc.createElement(tag);if(tag==="img"){const src=win.prompt("Image URL:");if(!src)return;n.src=src;n.alt=""}else n.textContent=tag==="button"?"New button":"New "+tag;(selected?.parentNode||body).insertBefore(n,selected?.nextSibling||null);select(n);say("Element added live.")}
+  else if(action==="css"&&selected){const css=win.prompt("Inline CSS declarations:",selected.style.cssText);if(css!==null){historyPush();selected.style.cssText=css;say("Styles applied live.")}}
+  else if(action==="link"&&selected){const url=win.prompt("Link URL:",selected.getAttribute("href")||"https://");if(url!==null){historyPush();selected.setAttribute("href",url);if(selected.localName!=="a")selected.setAttribute("role","link");say("Link updated.")}}
+  else if(action==="image"&&selected){const url=win.prompt("Image URL:",selected.localName==="img"?selected.getAttribute("src")||"": "https://");if(url!==null){historyPush();if(selected.localName==="img")selected.src=url;else{const img=doc.createElement("img");img.src=url;img.alt="";selected.after(img);select(img)}say("Image updated.")}}
+  else if(action==="color"&&selected){const color=win.prompt("Text color:",win.getComputedStyle(selected).color);if(color!==null){historyPush();selected.style.color=color}}
+  else if(action==="background"&&selected){const color=win.prompt("Background:",win.getComputedStyle(selected).backgroundColor);if(color!==null){historyPush();selected.style.backgroundColor=color}}
+  else if(action==="hide"&&selected){historyPush();selected.hidden=!selected.hidden;say(selected.hidden?"Element hidden.":"Element shown.")}
+  else if((action==="up"||action==="down")&&selected){const sibling=action==="up"?selected.previousElementSibling:selected.nextElementSibling;if(sibling){historyPush();if(action==="up")selected.parentNode.insertBefore(selected,sibling);else selected.parentNode.insertBefore(sibling,selected);}}
+  else if(action==="finish")finish()
+ });
+ doc.documentElement.append(bar);body.addEventListener("pointermove",onMove,true);body.addEventListener("pointerdown",onDown,true);body.addEventListener("pointerup",onUp,true);body.addEventListener("click",onClick,true);doc.addEventListener("keydown",onKey,true);doc.addEventListener("focusin",onFocusIn,true);doc.addEventListener("focusout",onFocusOut,true);
  say("Live editing active · select an element, then drag it to position.");return{finish,select,get selected(){return selected},destroy:finish};
 }
