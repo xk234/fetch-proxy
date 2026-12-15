@@ -10,7 +10,18 @@ export function installDexXWebRTC({win=window,doc=document,targetOrigin=win.loca
  const desc=dialog.querySelector(".description"),origin=dialog.querySelector(".origin"),rememberInput=dialog.querySelector("input"),allowBtn=dialog.querySelector(".allow"),denyBtn=dialog.querySelector(".deny");
  (doc.body||doc.documentElement).appendChild(host);
  let remembered=null;
- function ask(kind){return new Promise(resolve=>{const run=()=>{if(destroyed){resolve(false);return}if(remembered!==null){resolve(remembered);return}desc.textContent=kind==="camera"?"This page wants to access your camera or microphone. Allow only if you trust this site.":kind==="screen"?"This page wants to capture or share your screen. Only allow if you recognize the request.":"This page wants to establish a WebRTC peer connection. This can exchange network information and connect to another peer.";origin.textContent="Requesting site: "+targetOrigin;rememberInput.checked=false;resolvePrompt=decision=>{const keep=rememberInput.checked;resolve(decision);if(keep)remembered=decision;try{dialog.close()}catch(_){}resolvePrompt=null;};try{dialog.showModal()}catch(_){dialog.style.cssText="display:block;position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 0 0 100vmax rgba(1,4,10,.78),0 24px 90px #000b";dialog.setAttribute("open","")}allowBtn.focus()};promptQueue=promptQueue.then(run,run)})}
+ function ask(kind){
+  const task=()=>new Promise(done=>{
+   if(destroyed){done(false);return}
+   if(remembered!==null){done(remembered);return}
+   desc.textContent=kind==="camera"?"This page wants to access your camera or microphone. Allow only if you trust this site.":kind==="screen"?"This page wants to capture or share your screen. Only allow if you recognize the request.":"This page wants to establish a WebRTC peer connection. This can exchange network information and connect to another peer.";
+   origin.textContent="Requesting site: "+targetOrigin;rememberInput.checked=false;
+   resolvePrompt=decision=>{const keep=rememberInput.checked;if(keep)remembered=decision;resolvePrompt=null;try{dialog.close()}catch(_){}done(decision)};
+   try{dialog.showModal()}catch(_){dialog.style.cssText="display:block;position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 0 0 100vmax rgba(1,4,10,.78),0 24px 90px #000b";dialog.setAttribute("open","")}
+   allowBtn.focus();
+  });
+  const queued=promptQueue.then(task,task);promptQueue=queued.then(()=>undefined,()=>undefined);return queued;
+ }
  allowBtn.addEventListener("click",()=>resolvePrompt?.(true));denyBtn.addEventListener("click",()=>resolvePrompt?.(false));dialog.addEventListener("cancel",e=>{e.preventDefault();resolvePrompt?.(false)});
  const error=()=>new win.DOMException("The WebRTC request was denied by DexX.","NotAllowedError");
  async function authorize(kind,connection){if(mode==="allow")return true;if(mode==="block")return false;if(connection&&peerDecisions.has(connection))return peerDecisions.get(connection);const decision=await ask(kind);if(connection)peerDecisions.set(connection,decision);return decision}
