@@ -134,12 +134,27 @@
     if(ua){set("userAgent",ua);set("appVersion",ua.slice(8))}else{restore("userAgent");restore("appVersion")}
     if(settings.language&&settings.language!=="auto"){set("language",settings.language);set("languages",[settings.language,settings.language.split("-")[0]])}else{restore("language");restore("languages")}
   }
-  const identityObserver=new MutationObserver(()=>{const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};const override=activeSettings.titleOverride||identity.title||"";if(override&&document.title!==override&&document.title!==lastAppliedTitle)lastPageTitle=document.title;applyIdentity(activeSettings)});
+  const identityObserver=new MutationObserver(()=>{const identity=window.__DEXX_IDENTITY_OVERRIDE__||{};const override=activeSettings.titleOverride||identity.title||"";if(override&&document.title!==override&&document.title!==lastAppliedTitle)lastPageTitle=document.title;applyIdentity(activeSettings);if(activeSettings.extraInfo&&!activeSettings.fps)renderF5(activeSettings)});
   identityObserver.observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["href","rel"]});
   const originalRtc={rtc:window.RTCPeerConnection,webkit:window.webkitRTCPeerConnection,getUserMedia:navigator.mediaDevices?.getUserMedia,getDisplayMedia:navigator.mediaDevices?.getDisplayMedia,legacy:navigator.getUserMedia};
   function applyWebRTC(allow) {
-    try{if(allow){if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});if(originalRtc.getUserMedia&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia;if(originalRtc.getDisplayMedia&&navigator.mediaDevices)navigator.mediaDevices.getDisplayMedia=originalRtc.getDisplayMedia;if(originalRtc.legacy)navigator.getUserMedia=originalRtc.legacy}
-    else{Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:undefined});Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:undefined});if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException("WebRTC is disabled by DexX window settings.","NotAllowedError"))}}catch(_){}
+    try{
+      if(allow){
+        if(originalRtc.rtc)Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:originalRtc.rtc});else delete window.RTCPeerConnection;
+        if(originalRtc.webkit)Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:originalRtc.webkit});else delete window.webkitRTCPeerConnection;
+        if(navigator.mediaDevices){
+          if(originalRtc.getUserMedia)navigator.mediaDevices.getUserMedia=originalRtc.getUserMedia;else delete navigator.mediaDevices.getUserMedia;
+          if(originalRtc.getDisplayMedia)navigator.mediaDevices.getDisplayMedia=originalRtc.getDisplayMedia;else delete navigator.mediaDevices.getDisplayMedia;
+        }
+        if(originalRtc.legacy)navigator.getUserMedia=originalRtc.legacy;
+      }else{
+        const deny=()=>Promise.reject(new DOMException("WebRTC and media capture are disabled by DexX window settings.","NotAllowedError"));
+        Object.defineProperty(window,"RTCPeerConnection",{configurable:true,writable:true,value:undefined});
+        Object.defineProperty(window,"webkitRTCPeerConnection",{configurable:true,writable:true,value:undefined});
+        if(navigator.mediaDevices){navigator.mediaDevices.getUserMedia=deny;navigator.mediaDevices.getDisplayMedia=deny}
+        if(typeof navigator.getUserMedia==="function")navigator.getUserMedia=()=>{throw new DOMException("WebRTC is disabled by DexX window settings.","NotAllowedError")};
+      }
+    }catch(_){}
   }
   const settingsFrames=new Set([frame]);
   const embeddedFrames=new Set();
