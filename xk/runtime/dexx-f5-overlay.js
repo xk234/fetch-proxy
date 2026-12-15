@@ -36,7 +36,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
  function autoFit(){if(!settings.f5AutoFit)return;const r=node.getBoundingClientRect(),lines=content.textContent.split("\n"),longest=Math.max(1,...lines.map(x=>x.length));const base=Math.max(8,Math.min(28,Number(settings.f5FontSize??11)));const byWidth=Math.max(8,Math.min(base,(r.width-24)/(longest*.61)));const lineHeight=Math.max(1,Math.min(2.4,Number(settings.f5LineHeight??1.5)));const byHeight=Math.max(8,Math.min(base,(r.height-16)/(Math.max(1,lines.length)*lineHeight)));node.style.fontSize=Math.min(base,byWidth,byHeight)+"px"}
  function setVisibility(){const idle=locked?Number(settings.f5LockedOpacity??5):Number(settings.f5IdleOpacity??18);node.style.opacity=String(Math.max(0,Math.min(1,(hovered||drag||resize)?1:idle/100)));node.style.pointerEvents=locked?"none":"auto";node.classList.toggle("f5-hover",hovered&&!locked);node.classList.toggle("f5-active",!!(drag||resize))}
  function render(){
-  const s=settings,show=!!(s.extraInfo||s.fps);node.hidden=!show;if(!show){if(raf){win.cancelAnimationFrame(raf);raf=0}return}
+  const s=settings,show=!!(s.extraInfo||s.fps);node.hidden=!show||s.f5Mode==="hover-eruda";if(!show){if(raf){win.cancelAnimationFrame(raf);raf=0}return}
   const lines=[];
   if(s.extraInfo){if(s.f5ShowHeading!==false)lines.push("F5 · DEXX PAGE INFO");if(s.f5Title!==false&&s.f5ShowTitle!==false)lines.push("TITLE "+(doc.title||"(untitled)"));
    if(s.f5Location!==false&&s.f5ShowLocation!==false){const full=String(target),limit=Math.max(12,Math.min(80,Number(s.f5DestinationLimit??32)));lines.push("DESTINATION "+(full.length>limit?full.slice(0,limit-1)+"…":full));node.title=full.length>limit?full:""}else node.title="";
@@ -53,7 +53,7 @@ export function createF5Overlay({win=window,doc=document,node,target=""}={}){
   node.style.padding=Math.max(0,Math.min(32,Number(s.f5Padding??15)))+"px "+Math.max(0,Math.min(40,Number(s.f5PaddingX??15)))+"px";
   node.style.maxWidth=s.f5Fit==="wide"?"min(720px,calc(100vw - 12px))":s.f5Fit==="compact"?"min(280px,calc(100vw - 12px))":"min(440px,calc(100vw - 12px))";
   node.style.maxHeight=Math.max(10,Math.min(90,Number(s.f5MaxHeight??40)))+"vh";node.style.boxShadow=s.f5Shadow===false?"none":(s.f5ShadowValue||"0 6px 24px #000");node.style.backdropFilter=s.f5Blur?"blur("+Math.max(0,Math.min(24,Number(s.f5Blur)))+"px)":"none";node.style.whiteSpace=s.f5Wrap===false?"pre":"pre-wrap";
-  place();autoFit();setVisibility();
+  if(s.f5Mode!=="hover-eruda")place();autoFit();setVisibility();
   if(s.fps&&!raf){frames=0;last=win.performance.now();const tick=()=>{if(!settings.fps){raf=0;return}frames++;const now=win.performance.now();if(now-last>=1000){fps=Math.round(frames*1000/(now-last));frames=0;last=now;content.textContent=content.textContent.replace(/FPS \d+/,"FPS "+fps);autoFit()}raf=win.requestAnimationFrame(tick)};raf=win.requestAnimationFrame(tick)}else if(!s.fps&&raf){win.cancelAnimationFrame(raf);raf=0}
  }
  const begin=e=>{if(locked||e.button!==0||!e.isPrimary)return;const edge=e.target?.dataset?.f5Resize,r=node.getBoundingClientRect();if(edge){resize={id:e.pointerId,edge,sx:e.clientX,sy:e.clientY,x:r.left,y:r.top,w:r.width,h:r.height};}else{drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:r.left,y:r.top,moved:false}}node.setPointerCapture?.(e.pointerId);e.preventDefault();setVisibility()};
