@@ -321,7 +321,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         const parsed = new win.DOMParser().parseFromString(visualCopy.innerHTML, "text/html");
         applyParsedBody(parsed.body);
         baseline = snapshot(); setCode(baseline);
-        clearSelection(); visualEditor?.setHTML(baseline);remember(baseline); setStatus("Visual changes applied.");
+        clearSelection(); visualEditor?.syncHTML?.(baseline,"Applied to live page");remember(baseline); setStatus("Visual changes applied. Undo remains available.");
       } catch (error) { setStatus("Visual apply failed: " + (error.message || error)); }
     };
     const command = (name, value) => { visual.focus(); doc.execCommand(name, false, value); setCode(visual.innerHTML);visualEditor?.commit?.("Format text"); };
