@@ -83,7 +83,8 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const codeSurface = () => this.codeHost || code;
     const code = $(".ep-code"), visual = $(".ep-visual"), status = $(".ep-status"), storageHost = $("[data-storage-host]"), work = $(".ep-work");
     let mode = "code", editable = false, editor = null, history = [], historyIndex = -1, historyBytes=0, blocksiObserver = null, listenerTracking = false, storageMounted = false;
-    let baseline = "", disposed = false, liveKeyCounter=0;\n    const liveKeys=new WeakMap(),liveNodesByKey=new Map();
+    let baseline = "", disposed = false, liveKeyCounter=0;
+    const liveKeys=new WeakMap(),liveNodesByKey=new Map();
     const setStatus = (message) => { if (status.isConnected) status.textContent = message; };
     const defineThemeForEditPage = (targetWindow) => {
       const monaco = targetWindow.monaco;
