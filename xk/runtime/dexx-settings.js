@@ -134,7 +134,7 @@
   function onAppMessage(event) {
     if(!settingsFrames.has(event.source))return;
     const data=event.data;if(data?.type!=="N3XN_DEXX_SETTINGS_APP")return;
-    if(data.action==="close"){panel.classList.remove("open");return}
+    if(data.action==="close"){if(event.source===frame.contentWindow)panel.classList.remove("open");else try{event.source.frameElement.style.display="none"}catch(_){}return}
     if(data.action==="apply"){applySettings(data.settings);return}
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
@@ -142,9 +142,10 @@
     if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);if(data.which==="d")position(button,D_KEY,{x:innerWidth-60,y:innerHeight-60});else position(f5,F5_KEY,{x:12,y:innerHeight-100});return}
     if(data.action==="warm-monaco"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_WARM_ALL"});return}
     if(data.action==="monaco-status"){navigator.serviceWorker?.controller?.postMessage({type:"N3XN_MONACO_STATUS"});return}
-    if(data.action==="ready"&&data.settings)applySettings(data.settings);
+    if(data.action==="ready"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};if(data.settings)applySettings(data.settings)}
   }
   window.addEventListener("message",onAppMessage);
+  navigator.serviceWorker?.addEventListener("message",event=>{for(const child of settingsFrames){try{child.postMessage(event.data,location.origin)}catch(_){}}});
   frame.addEventListener("load",()=>{try{settingsFrames.add(frame.contentWindow)}catch(_){}});
   document.addEventListener("keydown",event=>{
     if(event.repeat||event.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
