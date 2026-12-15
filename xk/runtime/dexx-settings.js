@@ -35,11 +35,11 @@
   let f5Overlay=null,cursorController=null;
   const openDexXTab=()=>{try{window.eruda?.show?.("DexX")}catch(_){try{window.eruda?.show?.()}catch(__){}}};
 
-  import("/xk/runtime/dexx-f5-overlay.js?v=4.8.0").then(({createF5Overlay})=>{
+  import("/xk/runtime/dexx-f5-overlay.js?v=4.9.18").then(({createF5Overlay})=>{
     f5Overlay=createF5Overlay({win:window,doc:document,node:f5,target:DISPLAY_TARGET});
     f5Overlay.apply(activeSettings);
   }).catch(error=>console.warn("[DexX F5] Overlay module failed:",error));
-  import("/xk/runtime/dexx-cursor.js?v=4.8.0").then(({createDexXCursor})=>{
+  import("/xk/runtime/dexx-cursor.js?v=4.9.18").then(({createDexXCursor})=>{
     cursorController=createDexXCursor({win:window,doc:document});
     cursorController.apply(activeSettings.cursor||{});
   }).catch(error=>console.warn("[DexX Cursor] Cursor module failed:",error));
@@ -107,7 +107,7 @@
     }catch(_){}
   }
   const appInstances=new Set();
-  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.1";
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.9.18";
   const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
