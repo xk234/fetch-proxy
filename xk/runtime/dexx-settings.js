@@ -1,4 +1,4 @@
-/* DexX FetchProxy settings host: closed Shadow DOM + isolated same-origin settings iframe. */
+/* DexX FetchProxy settings host: modular ES app mounted directly into closed Shadow DOM roots. */
 (() => {
   if (window.__DEXX_FETCHPROXY_SETTINGS__) return;
   const ROOT_ID = "__dexx_fetchproxy_settings_host";
@@ -33,7 +33,7 @@
     .dock:active{cursor:grabbing}
     .panel{position:fixed;z-index:2147483646;right:12px;bottom:60px;width:min(470px,calc(100vw - 24px));height:min(760px,calc(100vh - 84px));border:1px solid #344257;border-radius:12px;overflow:hidden;background:#080b12;box-shadow:0 18px 70px #000b;display:none}
     .panel.open{display:block}
-    .panel iframe{display:block;width:100%;height:100%;border:0;background:#080b12}
+    .panel .dexx-app-host{display:block;width:100%;height:100%;min-height:0;background:#080b12}
     .f5{position:fixed;z-index:2147483645;max-width:min(440px,calc(100vw - 24px));max-height:40vh;overflow:auto;padding:9px 12px;border:1px solid #ff526855;border-radius:9px;background:rgba(7,11,18,.92);color:#d9e2ef;font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px #0008;touch-action:none;user-select:none;cursor:grab}
     .f5:active{cursor:grabbing}
     .f5[hidden],.dock[hidden]{display:none}
@@ -43,9 +43,7 @@
   button.type = "button"; button.className = "dock"; button.textContent = "D";
   button.setAttribute("aria-label","Open DexX window settings"); button.title = "DexX settings · drag to reposition";
   const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("aria-label","DexX window settings");
-  const frame = document.createElement("iframe"); frame.title = "DexX isolated settings"; frame.loading = "eager"; frame.setAttribute("sandbox","allow-scripts allow-same-origin"); frame.referrerPolicy = "no-referrer";
-  frame.src = "/xk/runtime/dexx-settings/app.html?target=" + encodeURIComponent(DISPLAY_TARGET);
-  panel.append(frame);
+  const panelAppHost = document.createElement("div"); panelAppHost.className = "dexx-app-host"; panel.append(panelAppHost);
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
   shadow.append(style,button,panel,f5);
   const mount = () => { if (!rootHost.isConnected) (document.body || document.documentElement).appendChild(rootHost); };
@@ -163,8 +161,10 @@
       }
     }catch(_){}
   }
-  const settingsFrames=new Set([frame]);
-  const embeddedFrames=new Set();
+  const appInstances=new Set();
+  let panelApp=null;
+  const SETTINGS_APP_URL="/xk/runtime/dexx-settings/app.js?v=4.6.0";
+  const settingsModulePromise=import(SETTINGS_APP_URL);
   function applySettings(s) {
     if(!s||typeof s!=="object")return;
     const origin=TARGET_ORIGIN;
@@ -176,22 +176,44 @@
     applyStyle(s);
     window.__DEXX_SETTINGS__=s;
   }
-  function onAppMessage(event) {
-    if(!settingsFrames.has(event.source))return;
-    const data=event.data;if(data?.type!=="N3XN_DEXX_SETTINGS_APP")return;
-    if(data.action==="close"){if(event.source===frame.contentWindow)panel.classList.remove("open");return}
+  function handleAppAction(data, appRoot) {
+    if(!data||typeof data!=="object")return;
+    if(data.action==="close"){if(appRoot===erudaApp?.root){}else panel.classList.remove("open");return}
     if(data.action==="apply"){applySettings(data.settings);return}
     if(data.action==="identity"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};applyIdentity(data.settings||activeSettings);return}
     if(data.action==="keybinds"){try{localStorage.setItem(KEYBINDS_KEY,JSON.stringify(data.keybinds||{}))}catch(_){}return}
-    if(data.action==="capture-keybind"){event.source.postMessage({type:"N3XN_DEXX_SETTINGS_CAPTURE",action:data.keyAction},location.origin);return}
+    if(data.action==="capture-keybind"){appRoot?.dispatchEvent(new CustomEvent("N3XN_DEXX_SETTINGS_CAPTURE",{detail:{action:data.keyAction}}));return}
     if(data.action==="reset-position"){localStorage.removeItem(data.which==="d"?D_KEY:F5_KEY);applyStyle(activeSettings);return}
-    if(data.action==="warm-monaco"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_WARM_ALL"});else event.source.postMessage({type:"N3XN_MONACO_PROGRESS",phase:"error",error:"This page is not controlled by the FetchProxy service worker."},location.origin);return}
-    if(data.action==="monaco-status"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_STATUS"});else event.source.postMessage({type:"N3XN_MONACO_PROGRESS",phase:"error",error:"This page is not controlled by the FetchProxy service worker."},location.origin);return}
+    if(data.action==="warm-monaco"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_WARM_ALL"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
+    if(data.action==="monaco-status"){const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage({type:"N3XN_MONACO_STATUS"});else appRoot?.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:{phase:"error",error:"This page is not controlled by the FetchProxy service worker."}}));return}
     if(data.action==="ready"){window.__DEXX_IDENTITY_OVERRIDE__=data.identity||{};if(data.settings)applySettings(data.settings)}
   }
-  window.addEventListener("message",onAppMessage);
-  navigator.serviceWorker?.addEventListener("message",event=>{for(const child of settingsFrames){try{child.postMessage(event.data,location.origin)}catch(_){}}});
-  frame.addEventListener("load",()=>{try{settingsFrames.add(frame.contentWindow)}catch(_){}});
+  function mountSettingsApp(host, kind) {
+    if(!host?.attachShadow)return null;
+    let root;
+    try{root=host.shadowRoot||host.attachShadow({mode:"closed"})}catch(error){console.warn("[DexX Eruda] Could not create settings Shadow DOM:",error);return null}
+    host.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;overflow:auto!important;background:#080b12!important;box-sizing:border-box;";
+    const loading=document.createElement("div");loading.textContent="Loading DexX settings…";loading.style.cssText="padding:16px;color:#cbd5e1;font:13px system-ui,sans-serif";root.appendChild(loading);
+    const instance={root,dispose:null,kind};
+    appInstances.add(instance);
+    settingsModulePromise.then(({mountDexXSettings})=>{
+      if(!appInstances.has(instance))return;
+      loading.remove();
+      const mounted=mountDexXSettings(root,{target:DISPLAY_TARGET,post:data=>handleAppAction(data,root)});
+      instance.dispose=()=>{try{mounted?.dispose?.()}catch(_){}appInstances.delete(instance)};
+      if(!mounted){const error=document.createElement("pre");error.textContent="DexX settings module did not mount.";root.appendChild(error)}
+    }).catch(error=>{
+      loading.textContent="DexX settings failed to load: "+(error?.message||error);
+      console.warn("[DexX Eruda] Settings module load failed:",error);
+    });
+    return instance;
+  }
+  let erudaApp=null;
+  function onAppWorkerMessage(event) {
+    if(event.data?.type!=="N3XN_MONACO_PROGRESS")return;
+    for(const instance of appInstances)instance.root.dispatchEvent(new CustomEvent("dexx-monaco-progress",{detail:event.data}));
+  }
+  navigator.serviceWorker?.addEventListener("message",onAppWorkerMessage);
   document.addEventListener("keydown",event=>{
     if(event.repeat||event.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
     let saved={};try{saved=JSON.parse(localStorage.getItem(KEYBINDS_KEY)||"{}")||{}}catch(_){}
@@ -205,10 +227,11 @@
   window.addEventListener("online",()=>renderF5(activeSettings));window.addEventListener("offline",()=>renderF5(activeSettings));
   const api={
     open:()=>panel.classList.add("open"),close:()=>panel.classList.remove("open"),get:()=>window.__DEXX_SETTINGS__||null,
-    mountInto(host){if(!host?.appendChild)return false;const embedded=document.createElement("iframe");embedded.title="DexX modular settings";embedded.setAttribute("sandbox","allow-scripts allow-same-origin");embedded.referrerPolicy="no-referrer";embedded.src="/xk/runtime/dexx-settings/app.html?embed=eruda&target="+encodeURIComponent(DISPLAY_TARGET);embedded.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:520px!important;border:0!important;background:#080b12!important";host.appendChild(embedded);embeddedFrames.add(embedded);try{settingsFrames.add(embedded.contentWindow)}catch(_){}embedded.addEventListener("load",()=>{try{settingsFrames.add(embedded.contentWindow)}catch(_){}});return true},
-    unmount(){for(const child of embeddedFrames){try{settingsFrames.delete(child.contentWindow)}catch(_){}child.remove()}embeddedFrames.clear()}
+    mountInto(host){if(!host?.appendChild)return false;erudaApp=mountSettingsApp(host,"eruda");return !!erudaApp},
+    unmount(){if(erudaApp){erudaApp.dispose?.();erudaApp.root.replaceChildren();erudaApp=null}}
   };
   window.__DEXX_FETCHPROXY_SETTINGS__=api;
+  panelApp=mountSettingsApp(panelAppHost,"floating");
   const syncWindowSettings=()=>{if(window.__DEXX_SETTINGS__)applySettings(window.__DEXX_SETTINGS__)};
   navigator.serviceWorker?.addEventListener("controllerchange",syncWindowSettings);
   window.addEventListener("pageshow",syncWindowSettings);
