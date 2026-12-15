@@ -1,5 +1,5 @@
 /* DexX FetchProxy — static Pages Service Worker. No Pages Functions required. */
-importScripts("/xk/sw/config.js","/xk/sw/storage.js","/xk/sw/scramjet-state.js","/xk/sw/codec.js","/xk/sw/routes.js","/xk/sw/compat.js","/xk/sw/sessions.js","/xk/sw/inject.js","/xk/sw/errors.js","/xk/sw/fetch.js","/xk/sw/lifecycle.js");
+importScripts("/xk/sw/config.js","/xk/sw/storage.js","/xk/sw/scramjet-state.js","/xk/sw/codec.js","/xk/sw/routes.js","/xk/sw/compat.js","/xk/sw/sessions.js","/xk/sw/inject.js","/xk/sw/errors.js","/xk/sw/monaco.js","/xk/sw/fetch.js","/xk/sw/lifecycle.js");
 const X=self.XKSW;
 const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
 const requestDetails=request=>{
@@ -13,12 +13,12 @@ const legacyCleanPath=internal=>{
  else relative=current.pathname.replace(/^\/+/, "");
  return (relative?"/"+relative:"/")+current.search;
 };
-self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("install",event=>event.waitUntil(Promise.all([self.skipWaiting(),X.warmMonacoCore().catch(error=>console.warn("[DexX Monaco] Core warm deferred:",error))])));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{await X.ensureScramjetDB();await X.claimClients();console.info("[DexX FetchProxy] active",X.VERSION,"scope:",self.registration.scope,"default target:",(await X.getStickyTarget())||"(none)");})()));
 self.addEventListener("message",event=>X.handleMessage(event));
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
- if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
+ if(url.origin===self.location.origin&&url.pathname.startsWith("/monaco/")){event.respondWith(X.serveMonaco(request));return;}\n if(url.origin!==self.location.origin||(isLocalAsset(url.pathname)&&url.pathname!=="/"))return;
  event.respondWith((async()=>{
   let internal=null,session=null,target=null;
   try{
