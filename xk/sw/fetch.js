@@ -17,25 +17,12 @@
    throw error;
   }
   const finalTarget=response.url||target;
-  const isTopLevelDocument=request.mode==="navigate"&&request.destination==="document"&&request.method==="GET";
+  const isDocument=X.isNavigation(request)&&request.method==="GET";
   const headers=new Headers(response.headers);
-  const upstreamCsp=isTopLevelDocument?(headers.get("content-security-policy")||""):"";
-  if(isTopLevelDocument&&upstreamCsp){
-   headers.set("x-xk-upstream-csp",upstreamCsp);
-   headers.delete("content-security-policy");
-  }
   for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options"])headers.delete(name);
   const safe=X.applyProxyResponseHeaders(headers,finalTarget,X.isNavigation(request));
   const safeResponse=new Response(response.body,{status:response.status,statusText:response.statusText,headers:safe});
-  if(isTopLevelDocument){
-   const injected=await X.injectDocument(safeResponse,finalTarget,session,request);
-   if(!injected.headers.has("x-xk-runtime-injected")){
-    const fallbackHeaders=new Headers(injected.headers);
-    if(upstreamCsp){fallbackHeaders.set("content-security-policy",upstreamCsp);fallbackHeaders.delete("x-xk-upstream-csp");}
-    return new Response(injected.body,{status:injected.status,statusText:injected.statusText,headers:fallbackHeaders});
-   }
-   return injected;
-  }
+  if(isDocument)return X.injectDocument(safeResponse,finalTarget,session,request);
   return safeResponse;
  };
 })();
