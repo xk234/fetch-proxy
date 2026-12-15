@@ -172,14 +172,33 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       setStatus("Console history limit set to " + limit.toLocaleString() + " entries.");
     });
     applyListenerTracking(listenerPref);
+    const previewStyleProperties=["display","box-sizing","width","height","min-width","min-height","max-width","max-height","margin-top","margin-right","margin-bottom","margin-left","padding-top","padding-right","padding-bottom","padding-left","color","background-color","background-image","background-size","background-position","background-repeat","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-decoration","text-transform","border-top-width","border-top-style","border-top-color","border-right-width","border-right-style","border-right-color","border-bottom-width","border-bottom-style","border-bottom-color","border-left-width","border-left-style","border-left-color","border-radius","box-shadow","opacity","overflow","vertical-align","object-fit","flex","flex-direction","flex-wrap","justify-content","align-items","gap","grid-template-columns","grid-template-rows"];
+    const cleanPreviewMetadata=container=>{
+      container.querySelectorAll("[data-ep-preview-style]").forEach(node=>{
+        const generated=node.getAttribute("data-ep-preview-style")||"",original=node.getAttribute("data-ep-preview-original")||"";
+        if(node.style.cssText===generated){if(original)node.setAttribute("style",original);else node.removeAttribute("style")}
+        node.removeAttribute("data-ep-preview-style");node.removeAttribute("data-ep-preview-original");
+      });
+    };
     const snapshot = () => {
       const clone = doc.body.cloneNode(true);
       const liveElements=Array.from(doc.body.querySelectorAll("*")),cloneElements=Array.from(clone.querySelectorAll("*"));
       for(let i=0;i<Math.min(liveElements.length,cloneElements.length);i++){
-        const live=liveElements[i];let key=liveKeys.get(live);
+        const live=liveElements[i],copy=cloneElements[i];let key=liveKeys.get(live);
         if(!key){key="ep"+(++liveKeyCounter).toString(36);liveKeys.set(live,key)}
-        liveNodesByKey.set(key,live);cloneElements[i].setAttribute("data-ep-live-key",key);
+        liveNodesByKey.set(key,live);copy.setAttribute("data-ep-live-key",key);
+        try{
+          const computed=win.getComputedStyle(live);copy.setAttribute("data-ep-preview-original",live.getAttribute("style")||"");
+          copy.style.cssText="";for(const property of previewStyleProperties){const value=computed.getPropertyValue(property);if(value)copy.style.setProperty(property,value)}
+          copy.setAttribute("data-ep-preview-style",copy.style.cssText);
+        }catch(_){}
       }
+      try{
+        const bodyStyle=win.getComputedStyle(doc.body),htmlStyle=win.getComputedStyle(doc.documentElement);
+        visual.style.backgroundColor=bodyStyle.backgroundColor==="rgba(0, 0, 0, 0)"?htmlStyle.backgroundColor:bodyStyle.backgroundColor;
+        visual.style.backgroundImage=bodyStyle.backgroundImage==="none"?htmlStyle.backgroundImage:bodyStyle.backgroundImage;
+        visual.style.color=bodyStyle.color;visual.style.fontFamily=bodyStyle.fontFamily;visual.style.fontSize=bodyStyle.fontSize;visual.style.lineHeight=bodyStyle.lineHeight;
+      }catch(_){}
       clone.querySelectorAll("[data-eruda],.eruda-container,.eruda-entry-btn,[data-n3xn-edit-page-ui]").forEach(node => node.remove());
       clone.querySelectorAll("script").forEach(node => node.remove());
       return clone.innerHTML;
@@ -274,6 +293,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       return true;
     };
     const applyParsedBody = parsedBody => {
+      cleanPreviewMetadata(parsedBody);
       if (!doc.body) throw new Error("The current page has no body element.");
       if (!parsedBody) throw new Error("The edited HTML has no body element.");
       cleanBlocksiTree(parsedBody);
@@ -355,7 +375,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           const query = win.prompt("Find text in HTML source:");
           if (query) { const at = getCode().toLowerCase().indexOf(query.toLowerCase()); if (at >= 0) { code.focus(); code.setSelectionRange(at, at + query.length); } else setStatus("Text not found."); }
         } else if (action === "export") {
-          const exportBody=new win.DOMParser().parseFromString(getCode(),"text/html");exportBody.body.querySelectorAll("[data-ep-live-key]").forEach(node=>node.removeAttribute("data-ep-live-key"));
+          const exportBody=new win.DOMParser().parseFromString(getCode(),"text/html");cleanPreviewMetadata(exportBody.body);exportBody.body.querySelectorAll("[data-ep-live-key]").forEach(node=>node.removeAttribute("data-ep-live-key"));
           const html = "<!doctype html>\\n<html>\\n<head><meta charset=\\"utf-8\\"><title>" + (doc.title || "Edited page") + "</title></head>\\n<body>\\n" + exportBody.body.innerHTML + "\\n</body>\\n</html>";
           const url = win.URL.createObjectURL(new win.Blob([html], {type:"text/html;charset=utf-8"}));
           const a = doc.createElement("a"); a.href = url; a.download = "edited-page.html"; a.click(); win.setTimeout(() => win.URL.revokeObjectURL(url), 1200);
