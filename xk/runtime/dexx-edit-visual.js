@@ -127,7 +127,7 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  const onMove=e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.started&&Math.hypot(dx,dy)<4)return;if(!drag.started){drag.started=true;save();try{drag.node.setPointerCapture(e.pointerId)}catch(_){}}drag.node.style.position=drag.position==="static"?"relative":drag.position;drag.node.style.left=(drag.left+dx)+"px";drag.node.style.top=(drag.top+dy)+"px";e.preventDefault();return}const n=point(e);if(n&&n!==selected)n.setAttribute("data-dexx-onpage-hover","1")};
  const onDown=e=>{if(e.button!==0||bar.contains(e.target)||editing)return;const n=point(e);if(!n)return;select(n);drag={node:n,x:e.clientX,y:e.clientY,left:parseFloat(win.getComputedStyle(n).left)||0,top:parseFloat(win.getComputedStyle(n).top)||0,position:win.getComputedStyle(n).position,started:false};e.preventDefault();};
  const onUp=()=>{if(!drag)return;const moved=drag.started;drag=null;if(moved)say("Position updated · live on page.")};
- const onClick=e=>{if(bar.contains(e.target))return;if(editing)return;const n=point(e);if(n){select(n);e.preventDefault();e.stopPropagation()}};
+ const onClick=e=>{if(bar.contains(e.target))return;e.preventDefault();e.stopPropagation();if(editing)return;const n=point(e);if(n)select(n)};
  const onKey=e=>{if(e.key==="Escape"&&!e.ctrlKey){if(editing){editing=false;if(selected)selected.contentEditable="false";editBtn.textContent="Text: off";say("Text editing off.")}else finish();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();const s=undo.pop();if(s){redo.push(state());applyState(s)}return}if(e.key==="Delete"&&selected&&!editing){e.preventDefault();historyPush();selected.remove();selected=null;mark()}};
 
  const pageEventFirewall=e=>{
@@ -152,12 +152,14 @@ export function createOnPageEditor({win=window,doc=win.document,onStatus=()=>{},
  (doc.head||doc.documentElement).append(pauseStyle);
  const pausedMedia=Array.from(doc.querySelectorAll("video,audio")).filter(media=>!media.paused);
  pausedMedia.forEach(media=>{try{media.pause()}catch(_){}});
+ const runningAnimations=doc.getAnimations?doc.getAnimations().filter(animation=>animation.playState==="running"):[];
+ runningAnimations.forEach(animation=>{try{animation.pause()}catch(_){}});
  const originalWindowOpen=win.open;
  let windowOpenPatched=false;
  try{win.open=function(){say("Navigation blocked while editing.");return null};windowOpenPatched=true}catch(_){}
  const onFocusIn=e=>{if(editing&&selected&&(e.target===selected||selected.contains(e.target)))textEditBefore=state()};
  const onFocusOut=()=>{if(!textEditBefore)return;const after=state();if(after&&textEditBefore.html!==after.html){undo.push(textEditBefore);if(undo.length>40)undo.shift();redo.length=0;say("Text edit saved to undo history.")}textEditBefore=null};
- const finish=()=>{if(disposed)return;disposed=true;removeFirewall();bar.remove();style.remove();pauseStyle.remove();if(windowOpenPatched)try{win.open=originalWindowOpen}catch(_){}pausedMedia.forEach(media=>{if(media.isConnected)try{const p=media.play();p?.catch?.(()=>{})}catch(_){}});if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
+ const finish=()=>{if(disposed)return;disposed=true;removeFirewall();bar.remove();style.remove();pauseStyle.remove();if(windowOpenPatched)try{win.open=originalWindowOpen}catch(_){}pausedMedia.forEach(media=>{if(media.isConnected)try{const p=media.play();p?.catch?.(()=>{})}catch(_){}});runningAnimations.forEach(animation=>{try{animation.play()}catch(_){}});if(selected)selected.removeAttribute("data-dexx-onpage-selected");onExit()};
  bar.addEventListener("click",e=>{
   const action=e.target.closest("button")?.dataset.action;if(!action)return;
   if(action==="edit"){editing=!editing;if(selected)selected.contentEditable=String(editing);editBtn.textContent="Text: "+(editing?"on":"off");say(editing?"Click text and edit directly.":"Text editing off.");}
