@@ -46,12 +46,15 @@
   unregister(){return unregister(this.scope)}
  }
  const boot=async record=>{const reg=new Registration(record);regs.set(record.scope,reg);const worker=new WorkerFacade(record);reg.installing=worker;emit(reg,"updatefound");await worker.ready;
-  try{await worker.call({type:"lifecycle",event:"install"});worker.state="installed";emit(worker,"statechange");reg.installing=null;reg.waiting=worker;
-   await worker.call({type:"lifecycle",event:"activate"});worker.state="activated";emit(worker,"statechange");reg.waiting=null;reg.active=worker;syncController();return reg
+  try{
+   if(!record.installed){await worker.call({type:"lifecycle",event:"install"});record.installed=true;save();}
+   worker.state="installed";emit(worker,"statechange");reg.installing=null;
+   if(!record.activated){reg.waiting=worker;await worker.call({type:"lifecycle",event:"activate"});record.activated=true;save();}
+   worker.state="activated";emit(worker,"statechange");reg.waiting=null;reg.active=worker;syncController();return reg
   }catch(e){worker.fail(e);reg.installing=null;throw e}
  };
  const unregister=async scope=>{const r=regs.get(scope);if(!r)return false;for(const w of [r.installing,r.waiting,r.active])w?.terminate();regs.delete(scope);save();syncController();return true};
- const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
+ const update=async scope=>{const r=regs.get(scope);if(!r)return false;const rec={...r.record,installed:false,activated:false,updatedAt:Date.now()};await unregister(scope);const out=await boot(rec);save();return out};
  const register=async(scriptURL,options={})=>{
   const script=asTarget(scriptURL,target.href);if(new URL(script).origin!==target.origin)throw new DOMException("Cross-origin Service Worker script rejected.","SecurityError");
   const scope=asTarget(options.scope||new URL(".",script).href,script);if(new URL(scope).origin!==target.origin)throw new DOMException("Cross-origin Service Worker scope rejected.","SecurityError");
