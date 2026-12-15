@@ -31,7 +31,6 @@
     .f5{position:fixed;z-index:2147483645;max-width:min(440px,calc(100vw - 24px));max-height:40vh;overflow:auto;padding:9px 12px;border:1px solid #ff526855;border-radius:9px;background:rgba(7,11,18,.92);color:#d9e2ef;font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px #0008;touch-action:none;user-select:none;cursor:grab}
     .f5:active{cursor:grabbing}
     .f5[hidden]{display:none}
-    @media(max-width:600px){.panel{right:8px;bottom:56px;width:calc(100vw - 16px);height:calc(100vh - 70px)}}
   `;
   const f5 = document.createElement("div"); f5.className = "f5"; f5.hidden = true;
   shadow.append(style,f5);
