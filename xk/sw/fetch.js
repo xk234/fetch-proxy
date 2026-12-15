@@ -9,7 +9,7 @@
   const path=new URL(request.url).pathname;
   if(path.startsWith("/__xk__/")||path.startsWith("/xk/")||path.startsWith("/eruda/")||path.startsWith("/monaco/"))return null;
   let client;try{client=await self.clients.get(event.clientId)}catch(_){return null}
-  if(!client||typeof client.postMessage!=="function")return null;
+  if(!client||client.type!=="window"||typeof client.postMessage!=="function")return null;
   let body=null;
   if(request.method!=="GET"&&request.method!=="HEAD"){try{body=await request.clone().arrayBuffer()}catch(_){return null}}
   const channel=new MessageChannel();
