@@ -18,3 +18,13 @@
 #dexx-fetchproxy-settings.dxp-embedded .dxp-head{position:relative;top:auto}
 #dexx-fetchproxy-settings.dxp-embedded .dxp-body{max-height:none;overflow:visible}
 #dexx-fetchproxy-settings.dxp-embedded .dxp-status{position:relative}
+
+/* Modular DexX settings navigation and diagnostics. */
+#dexx-fetchproxy-settings .dxp-content{padding:10px 12px 12px}
+#dexx-fetchproxy-settings .dxp-module{display:grid;gap:12px}
+#dexx-fetchproxy-settings .dxp-tabs button,#dexx-fetchproxy-settings .dxp-scope-tabs button{flex:1;min-width:100px}
+#dexx-fetchproxy-settings .dxp-data-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#080c13;border:1px solid #303846;border-radius:5px;padding:10px;color:#c4cbd5;font:11px/1.6 ui-monospace,monospace}
+#dexx-fetchproxy-settings .dxp-info-list{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.5fr);gap:6px 12px;margin:0}
+#dexx-fetchproxy-settings .dxp-info-list dt{color:#8994a5}
+#dexx-fetchproxy-settings .dxp-info-list dd{margin:0;overflow-wrap:anywhere;color:#e2e7ee}
+#dexx-fetchproxy-settings .dxp-value{overflow-wrap:anywhere;color:#e2e7ee}
