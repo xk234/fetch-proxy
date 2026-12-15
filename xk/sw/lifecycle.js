@@ -13,7 +13,7 @@
     return clientId ? X.getWindowSettings(clientId) : null;
   };
   X.handleMessage = event => {
-    const data = event.data || {};
+    const data = event.data || {};\n    if (X.handleMonacoMessage && X.handleMonacoMessage(event, data)) return;
     if (data.type === "N3XN_DEXX_WINDOW_SETTINGS") {
       const clientId = event.source?.id || "";
       if (clientId && data.scope === "window") {
