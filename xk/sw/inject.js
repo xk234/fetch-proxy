@@ -38,7 +38,7 @@
    const headers=new Headers(response.headers);
    for(const name of ["content-length","content-encoding","content-md5","etag","content-range","accept-ranges","digest","content-digest"])headers.delete(name);
    headers.set("content-type","text/html; charset=utf-8");
-   headers.set("x-xk-runtime-injected","eruda-only-v1");
+   headers.set("x-xk-runtime-injected","dexx-shadow-eruda-v2");
    headers.set("x-xk-session-id",sid);
    headers.set("x-xk-target-origin",new URL(target).origin);
    return new Response(clean,{status:response.status,statusText:response.statusText,headers});
