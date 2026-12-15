@@ -146,7 +146,6 @@
   }
   window.addEventListener("message",onAppMessage);
   frame.addEventListener("load",()=>{try{settingsFrames.add(frame.contentWindow)}catch(_){}});
-  button.addEventListener("click",()=>toggle());
   document.addEventListener("keydown",event=>{
     if(event.repeat||event.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
     let saved={};try{saved=JSON.parse(localStorage.getItem(KEYBINDS_KEY)||"{}")||{}}catch(_){}
