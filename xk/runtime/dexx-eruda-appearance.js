@@ -11,7 +11,8 @@ export function createErudaAppearance(win=window){
    .eruda-entry-btn{opacity:${n(s.opacity,100,20,100)/100}!important;background:${s.background||"#101827"}!important;border-color:${s.borderColor||"#344b6a"}!important;box-shadow:${s.shadow===false?"none":"0 5px 20px #0009,0 0 0 1px #258bff22"}!important}
    .eruda-entry-btn .icon-tool{color:${s.iconColor||"#258bff"}!important;fill:${s.iconColor||"#258bff"}!important;filter:${(s.iconColor||"#258bff").toLowerCase()==="#258bff"?"brightness(0) saturate(100%) invert(47%) sepia(96%) saturate(2462%) hue-rotate(198deg) brightness(103%) contrast(102%)":"none"}!important}
    /* Paint only; Eruda owns panel visibility, position, and dimensions. */
-   .eruda-container{background:${(s.panelBackground||"#070b13")+panelAlpha}!important;backdrop-filter:blur(${n(s.blur,12,0,24)}px)!important;--n3xn-eruda-accent:${s.accent||"#258bff"}!important;--n3xn-eruda-blue:${s.accent||"#258bff"}!important}
+   /* Never paint or blur the Eruda root: it can cover the full viewport even while hidden. */
+   .eruda-container{background:transparent!important;backdrop-filter:none!important;--n3xn-eruda-accent:${s.accent||"#258bff"}!important;--n3xn-eruda-blue:${s.accent||"#258bff"}!important}
    .eruda-container .eruda-tab .active,.eruda-container .eruda-tab .active:after{border-color:${s.accent||"#258bff"}!important;color:${s.accent||"#258bff"}!important}
   `;
   // Avoid replacing the style text node unless settings actually changed.
