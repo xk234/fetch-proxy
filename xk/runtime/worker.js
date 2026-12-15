@@ -11,7 +11,12 @@
   const cacheRequest=input=>{
    if(input==null)return input;const raw=input instanceof Request?input.url:String(input);let u;
    try{u=new URL(raw,script||target)}catch(_){return input}
-   if(u.origin===origin)return input;
+   const absolute=/^[a-z][a-z0-9+.-]*:/i.test(raw)||raw.startsWith("//");
+   if(!absolute&&raw.startsWith("/")){
+    const mapped=new URL(raw.slice(1),new URL(".",target));
+    return input instanceof Request?new Request(mapped.href,input):mapped.href;
+   }
+   if(u.origin===origin)return input instanceof Request?input:u.href;
    if(u.origin===self.__XK_PROXY_ORIGIN__||!/^https?:$/.test(u.protocol)){
     const base=new URL(".",target),relative=u.pathname.replace(/^\/+/,""),mapped=new URL(relative+u.search,base);
     return input instanceof Request?new Request(mapped.href,input):mapped.href;
