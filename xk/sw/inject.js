@@ -10,7 +10,7 @@
    const html=await response.clone().text();
    if(!html||html.length>8*1024*1024||/<meta\b[^>]*\bname\s*=\s*["']xk-proxy-eruda["']/i.test(html))return response;
    const sid=String(session?.id||"sticky").replace(/[<>&"]/g,"");
-   const safeTarget=String(target).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+   const safeTarget=String(session?.target||target).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
    const marker='<meta name="xk-proxy-eruda" content="'+sid+'">';
    const targetMeta='<meta name="xk-proxy-target" content="'+safeTarget+'">';
    // Reuse an upstream nonce when present; do not strip or rewrite its CSP.
