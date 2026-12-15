@@ -64,7 +64,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <button type="button" data-command="bold"><b>B</b></button><button type="button" data-command="italic"><i>I</i></button><button type="button" data-command="underline"><u>U</u></button>
         <button type="button" data-command="insertUnorderedList">Bullets</button><button type="button" data-command="insertOrderedList">Numbered</button>
         <select data-format><option value="">Format</option><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option><option value="pre">Code block</option></select>
-        <button type="button" data-action="link">Link</button><button type="button" data-action="image">Image</button>
+        <button type="button" data-action="link">Link</button><button type="button" data-action="image">Image</button><button type="button" data-action="background">Background</button><button type="button" data-action="edit-css">Edit CSS</button><button type="button" data-action="add-element">Add element</button><button type="button" data-action="hide">Hide / show</button><select data-align><option value="">Align</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select>
         <button type="button" data-action="color">Text color</button><button type="button" data-action="remove-format">Clear format</button>
         <button type="button" data-action="duplicate">Duplicate</button><button type="button" data-action="delete">Delete</button>
         <button type="button" data-action="up">Move up</button><button type="button" data-action="down">Move down</button>
@@ -75,7 +75,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         <article class="ep-visual ep-hidden" tabindex="0" aria-label="Visual page editor"></article>
       </div>
       <div class="ep-status" role="status">Ready. Code edits apply to the live body; scripts and Eruda-owned nodes are protected.</div>
-      <div class="ep-help">Visual mode is a direct contenteditable editing surface. Changes are local to the current page and are not saved to its server.</div>
+      <div class="ep-help">Select elements to highlight. Drag a selected element to reorder it; enable text editing to change copy. Alt+Backspace/Delete removes selection, Ctrl+Z undoes, Alt+R redoes. Draw mode adds transparent annotations to images. Apply commits changes to the live page; nothing is uploaded to the site.</div>
     `;
     host.appendChild(root);
     this.root = root;
@@ -365,6 +365,10 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next];visualEditor?.setHTML(history[next]); setStatus(action === "undo" ? "Undo." : "Redo."); }
         } else if (action === "link") { const url = win.prompt("Link URL:"); if (url) command("createLink", url); }
         else if (action === "image") { const url = win.prompt("Image URL:"); if (url) command("insertImage", url); }
+        else if (action === "background") {const node=selectedElement()||visual;const color=win.prompt("CSS background color:",win.__DEXX_THEME__?.accent||"#39ff14");if(color){node.style.backgroundColor=color;visualEditor?.commit?.("Background color")}}
+        else if (action === "edit-css") {const node=selectedElement();if(!node){setStatus("Select an element first.");return}const css=win.prompt("Edit inline CSS declarations:",node.style.cssText);if(css!==null){node.style.cssText=css;visualEditor?.commit?.("Edit CSS")}}
+        else if (action === "add-element") {const tag=(win.prompt("Element tag (div, p, h2, button, a, img, section, etc.):","div")||"").trim().toLowerCase();if(!/^[a-z][a-z0-9-]{0,30}$/.test(tag)){setStatus("Invalid element tag.");return}const node=doc.createElement(tag);if(tag==="img"){const src=win.prompt("Image URL:");if(!src)return;node.src=src;node.alt=""}else if(tag==="a"){node.href=win.prompt("Link URL:")||"#";node.textContent="New link"}else node.textContent=tag==="button"?"New button":"New "+tag;const parent=selectedElement();if(parent&&parent!==visual)parent.after(node);else visual.append(node);selectVisualNode(node);visualEditor?.commit?.("Add element")}
+        else if (action === "hide") {const node=selectedElement();if(node){node.hidden=!node.hidden;visualEditor?.commit?.(node.hidden?"Hide element":"Show element")}}
         else if (action === "color") { const color = win.prompt("CSS color:", win.__DEXX_THEME__?.accent||"#39ff14"); if (color) command("foreColor", color); }
         else if (action === "remove-format") command("removeFormat");
         else if (action === "duplicate" || action === "delete" || action === "up" || action === "down") {
@@ -383,6 +387,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     });
     root.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => command(button.dataset.command)));
     $("[data-format]").addEventListener("change", event => { if (event.target.value) command("formatBlock", event.target.value); event.target.value = ""; });
+    $("[data-align]").addEventListener("change",event=>{const value=event.target.value;if(value)command(value==="left"?"justifyLeft":value==="center"?"justifyCenter":value==="right"?"justifyRight":"justifyFull");event.target.value=""});
     code.addEventListener("input", () => setStatus("Unsaved code changes."));
     code.addEventListener("blur", () => remember(getCode()));
     visual.addEventListener("input", () => { setCode(visual.innerHTML); setStatus("Unsaved visual changes."); });
