@@ -37,6 +37,28 @@
   storage.keys=async()=>(await keys()).filter(n=>n.startsWith(cachePrefix)).map(n=>n.slice(cachePrefix.length));
   window.__DEXX_SW_CACHE_PARTITIONED__=true;
  }
+ const storagePrefix="__xk_"+hash(target.origin)+"__";
+ if(window.indexedDB&&!window.__XK_STORAGE_IDB__){
+  const db=window.indexedDB,open=db.open.bind(db),del=db.deleteDatabase.bind(db);
+  try{
+   db.open=function(name,version){return arguments.length>1?open(storagePrefix+String(name),version):open(storagePrefix+String(name))};
+   db.deleteDatabase=name=>del(storagePrefix+String(name));
+   if(typeof db.databases==="function"){const list=db.databases.bind(db);db.databases=async()=>(await list()).filter(x=>x.name?.startsWith(storagePrefix)).map(x=>({...x,name:x.name.slice(storagePrefix.length)}))}
+   window.__XK_STORAGE_IDB__=true;
+  }catch(e){console.warn("[DexX SW] IndexedDB partitioning unavailable",e)}
+ }
+ if(navigator.storage?.getDirectory&&!window.__XK_STORAGE_OPFS__){
+  const manager=navigator.storage,original=manager.getDirectory.bind(manager);
+  try{manager.getDirectory=async()=>{const root=await original(),sites=await root.getDirectoryHandle("__xk_sites__",{create:true});return sites.getDirectoryHandle(hash(target.origin),{create:true})};window.__XK_STORAGE_OPFS__=true}catch(e){console.warn("[DexX SW] OPFS partitioning unavailable",e)}
+ }
+ if(window.BroadcastChannel&&!window.__DEXX_SW_BROADCAST_CHANNELS__){
+  const Native=window.BroadcastChannel;window.BroadcastChannel=new Proxy(Native,{construct(C,args){return new C("xk:"+hash(target.origin)+":"+String(args[0]||""))}});
+  window.__DEXX_SW_BROADCAST_CHANNELS__=true;
+ }
+ if(navigator.locks?.request&&!window.__DEXX_SW_LOCKS__){
+  const locks=navigator.locks,request=locks.request.bind(locks);locks.request=(name,...args)=>request("xk:"+hash(target.origin)+":"+String(name),...args);window.__DEXX_SW_LOCKS__=true;
+ }
+
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
  const asTarget=(value,baseURL=target.href)=>{const u=new URL(value,baseURL);if(u.origin===location.origin){const p=u.pathname.startsWith(base)?u.pathname:base+u.pathname.replace(/^\/+/,"");return new URL(p+u.search+u.hash,target.origin).href}return u.href};
