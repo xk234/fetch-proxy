@@ -239,7 +239,13 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
     const applyVisual = () => {
       if (!win.confirm("Apply Visual mode changes to the live page? Scripts and Eruda UI are protected.")) return;
       try {
-        const parsed = new win.DOMParser().parseFromString(visual.innerHTML, "text/html");
+        const visualCopy = visual.cloneNode(true);
+        visualCopy.querySelectorAll("[data-ep-selected]").forEach(node => {
+          node.removeAttribute("data-ep-selected");
+          node.style.outline = node.dataset.epPreviousOutline || "";
+          delete node.dataset.epPreviousOutline;
+        });
+        const parsed = new win.DOMParser().parseFromString(visualCopy.innerHTML, "text/html");
         patchChildren(doc.body, parsed.body);
         baseline = snapshot(); setCode(baseline); visual.innerHTML = baseline;
         clearSelection(); remember(baseline); setStatus("Visual changes applied.");
