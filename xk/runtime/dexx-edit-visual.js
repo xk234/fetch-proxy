@@ -90,7 +90,7 @@ export function createVisualEditor({visual,win=window,onChange=()=>{},onStatus=(
   select,clearSelection,selectedElement,removeSelected,undo,redo,commit,
   setDrawMode(value){drawMode=!!value;onStatus(drawMode?"Draw mode: select an image, then draw over it.":"Draw mode disabled.")},
   setDrawColor(value){drawColor=value},setDrawWidth(value){drawWidth=Math.max(1,Math.min(32,Number(value)||4))},
-  setHTML(html){visual.innerHTML=html;selected=null;history=[];historyBytes=0;index=-1;commit("Load visual snapshot")},
+  setHTML(html){visual.innerHTML=html;selected=null;history=[];historyBytes=0;index=-1;commit("Load visual snapshot")},\n  syncHTML(html,label="Applied changes"){visual.innerHTML=html;selected=null;paintMarks();commit(label)},
   getHTML:snapshot,
   destroy(){destroyed=true;win.clearTimeout(inputTimer);observer?.disconnect();visual.removeEventListener("pointermove",onPointerMove,true);visual.removeEventListener("pointerdown",onPointerDown,true);visual.removeEventListener("pointerup",onPointerUp,true);visual.removeEventListener("pointercancel",onPointerUp,true);visual.removeEventListener("click",onClick,true);visual.removeEventListener("input",onInput,true);visual.removeEventListener("keydown",onKeyDown,true);style.remove();if(drawing?.canvas?.isConnected)drawing.canvas.remove()}
  };
