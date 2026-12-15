@@ -17,7 +17,7 @@
    throw error;
   }
   const finalTarget=response.url||target;
-  const isDocument=X.isNavigation(request)&&request.method==="GET";
+  const isDocument=X.isNavigation(request)&&request.method!=="HEAD";
   const headers=new Headers(response.headers);
   for(const name of ["set-cookie","set-cookie2","content-length","content-encoding","cross-origin-opener-policy","cross-origin-embedder-policy","cross-origin-resource-policy","x-frame-options"])headers.delete(name);
   const safe=X.applyProxyResponseHeaders(headers,finalTarget,X.isNavigation(request));
