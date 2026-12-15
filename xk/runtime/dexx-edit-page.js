@@ -172,7 +172,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       setStatus("Console history limit set to " + limit.toLocaleString() + " entries.");
     });
     applyListenerTracking(listenerPref);
-    const previewStyleProperties=["display","box-sizing","width","height","min-width","min-height","max-width","max-height","margin-top","margin-right","margin-bottom","margin-left","padding-top","padding-right","padding-bottom","padding-left","color","background-color","background-image","background-size","background-position","background-repeat","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-decoration","text-transform","border-top-width","border-top-style","border-top-color","border-right-width","border-right-style","border-right-color","border-bottom-width","border-bottom-style","border-bottom-color","border-left-width","border-left-style","border-left-color","border-radius","box-shadow","opacity","overflow","vertical-align","object-fit","flex","flex-direction","flex-wrap","justify-content","align-items","gap","grid-template-columns","grid-template-rows"];
+    const previewStyleProperties=["display","box-sizing","margin-top","margin-right","margin-bottom","margin-left","padding-top","padding-right","padding-bottom","padding-left","color","background-color","background-image","background-size","background-position","background-repeat","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-decoration","text-transform","border-top-width","border-top-style","border-top-color","border-right-width","border-right-style","border-right-color","border-bottom-width","border-bottom-style","border-bottom-color","border-left-width","border-left-style","border-left-color","border-radius","box-shadow","opacity","overflow","vertical-align","object-fit","flex","flex-direction","flex-wrap","justify-content","align-items","gap","grid-template-columns","grid-template-rows"];
     const cleanPreviewMetadata=container=>{
       container.querySelectorAll("[data-ep-preview-style]").forEach(node=>{
         const generated=node.getAttribute("data-ep-preview-style")||"",original=node.getAttribute("data-ep-preview-original")||"";
@@ -293,7 +293,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       return true;
     };
     const applyParsedBody = parsedBody => {
-      cleanPreviewMetadata(parsedBody);
+      if(parsedBody)cleanPreviewMetadata(parsedBody);
       if (!doc.body) throw new Error("The current page has no body element.");
       if (!parsedBody) throw new Error("The edited HTML has no body element.");
       cleanBlocksiTree(parsedBody);
