@@ -34,6 +34,10 @@ self.addEventListener("fetch",event=>{
    if(internal){
     if(internal.error)return X.errorResponse(internal.error,{title:"SESSION ROUTE INVALID",phase:"session-route",status:400,request:request.url,sessionId:internal.sessionId,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestMode:request.mode,destination:request.destination,requestDetails:requestDetails(request)});
     await X.bindSession(event,internal.session);
+    if(isLocalAsset(new URL(internal.target).pathname)){
+     const directRequest=new Request(internal.target,request);
+     return X.fetchTarget(directRequest,internal.target,internal.session,event);
+    }
     return Response.redirect(legacyCleanPath(internal),302);
    }
    let route;try{route=X.parseTargetRoute(url);}catch(error){return X.errorResponse(error,{title:"INVALID TARGET ROUTE",phase:"route-decode",status:400,request:request.url,clientId:event.clientId,resultingClientId:event.resultingClientId,method:request.method,requestDetails:requestDetails(request)});}
