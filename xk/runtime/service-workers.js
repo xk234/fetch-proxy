@@ -14,6 +14,7 @@
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
  const asTarget=(value,baseURL=target.href)=>{const u=new URL(value,baseURL);if(u.origin===location.origin){const p=u.pathname.startsWith(base)?u.pathname:base+u.pathname.replace(/^\/+/,"");return new URL(p+u.search+u.hash,target.origin).href}return u.href};
  const encodeRoute=value=>{const bytes=new TextEncoder().encode(String(value));let binary="";for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
+ const pageRoute=value=>{const u=new URL(value,target.href);if(u.origin!==target.origin)return u.href;const p=u.pathname.startsWith(base)?u.pathname.slice(base.length):u.pathname.slice(1);return "/"+p+u.search+u.hash};
  const proxyPath=(value,session)=>{const u=new URL(value);if(u.origin!==target.origin)throw new DOMException("Service Worker scripts must be same-origin with the proxied site.","SecurityError");const parts=u.pathname.split("/").filter(Boolean).map(encodeURIComponent).join("/"),tail=(parts?"/"+parts:"")+(u.pathname.endsWith("/")?"/":"");return "/__xk__/r/"+encodeURIComponent(session)+"/"+encodeRoute(u.origin)+"/"+Array(12).fill("__xk_route_anchor_4d2__").join("/") + tail+u.search};
  const matches=(scope,url)=>{const a=new URL(scope),b=new URL(url);return a.origin===b.origin&&b.pathname.startsWith(a.pathname)};
  const load=()=>{try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}};
@@ -32,7 +33,7 @@
   }
   receive(d){if(d.type==="ready"){this.state="installed";emit(this,"statechange");this.resolveReady(this);return}
    if(d.type==="reply"){const p=this.pending.get(d.id);if(!p)return;this.pending.delete(d.id);d.error?p.reject(new Error(d.error)):p.resolve(d);return}
-   if(d.type==="open-window"){try{window.open(window.__XK_PROXY__?.routeURL(d.url)||d.url,"_blank","noopener")}catch(_){}}
+   if(d.type==="open-window"){try{window.open(pageRoute(d.url),"_blank","noopener")}catch(_){}}
    if(d.type==="unregister"){unregister(this.record.scope)}
    if(d.type==="update"){update(this.record.scope).catch(console.warn)}
    if(d.type==="client-message")container.dispatchEvent(new MessageEvent("message",{data:d.data,source:this}));
