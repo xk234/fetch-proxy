@@ -12,15 +12,24 @@
   try{
    const html=await response.clone().text();
    if(!html||html.length>8*1024*1024)return response;
-   // Remove only our own previous injection marker/scripts; never touch
-   // upstream scripts, links, base URLs, forms, or document structure.
-   let clean=html.replace(/<meta\b[^>]*\bname\s*=\s*["']xk-proxy-eruda["'][^>]*\/?>/gi,"");
-   clean=clean.replace(/<script\b(?=[^>]*\bdata-xk-proxy-eruda(?:\s|=|>))[^>]*>\s*<\/script\s*>/gi,"");
+   const policies=[];
+   let clean=html.replace(/<meta\b[^>]*>/gi,tag=>{
+    const equiv=attr(tag,"http-equiv").trim().toLowerCase();
+    if(equiv==="content-security-policy"||equiv==="content-security-policy-report-only"){
+     const content=attr(tag,"content");
+     if(content)policies.push({kind:equiv,content});
+     return "";
+    }
+    return tag;
+   });
+   clean=clean.replace(/<meta\b[^>]*\bname\s*=\s*["']xk-proxy-eruda["'][^>]*\/?>/gi,"");
+   clean=clean.replace(/<script\b(?=[^>]*\bdata-xk-proxy-eruda(?:-controls)?(?:\s|=|>))[^>]*>\s*<\/script\s*>/gi,"");
    const sid=String(session?.id||"sticky").replace(/[<>&"]/g,"");
    const marker='<meta name="xk-proxy-eruda" content="'+sid+'">';
+   const policyMetadata=policies.map(p=>'<meta name="xk-upstream-csp" data-policy-type="'+p.kind+'" content="'+p.content.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'">').join("\n");
    const script='<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js"></script>';
    const controls='<script defer data-xk-proxy-eruda-controls="1" src="/js/eruda-controls.js"></script>';
-   const payload=marker+"\n"+script+"\n"+controls;
+   const payload=marker+policyMetadata+"\n"+script+"\n"+controls;
    if(/<\/body\s*>/i.test(clean))clean=clean.replace(/<\/body\s*>/i,payload+"\n</body>");
    else if(/<\/html\s*>/i.test(clean))clean=clean.replace(/<\/html\s*>/i,payload+"\n</html>");
    else clean+=payload;
