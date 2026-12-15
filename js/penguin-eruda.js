@@ -247,7 +247,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.35").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.36").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
@@ -955,9 +955,24 @@ function installPenguinEruda(doc, openPanel = false) {
           }
           await win.__n3xnErudaInitPromise;
           // Eruda's public add() API is only active after init(). Register the isolated DexX iframe tool afterward; it no longer moves page-level settings DOM.
-          installDexXErudaTool(win);
+          // The settings bootstrap can finish its module setup just after Eruda.
+          // Retry briefly instead of permanently losing the DexX tab on a race.
+          if (!win.__n3xnDexXToolRetry && !win.__n3xnDexXErudaToolInstalled) {
+            let attempts = 0;
+            const retry = () => {
+              attempts++;
+              if (installDexXErudaTool(win) || attempts >= 60) {
+                win.clearInterval(win.__n3xnDexXToolRetry);
+                win.__n3xnDexXToolRetry = null;
+              }
+            };
+            retry();
+            if (!win.__n3xnDexXErudaToolInstalled) {
+              win.__n3xnDexXToolRetry = win.setInterval(retry, 250);
+            }
+          }
           if (!win.__n3xnEditPageLoader) {
-            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.35")
+            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.36")
               .then(({installEditPageTool}) => installEditPageTool(win, doc, () =>
                 loadN3xnMonaco(win, doc).then(base => new Promise((resolve, reject) =>
                   win.require(["vs/editor/editor.main"], () => resolve(base), reject)
