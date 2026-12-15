@@ -5,10 +5,20 @@
   const methods = ["log","info","warn","error","debug","trace","dir","dirxml","table","assert","group","groupCollapsed","groupEnd","count","countReset","time","timeEnd","timeLog","clear"];
   const originals = {};
   const captureWrappers = {};
-  // Keep only a small, bounded startup buffer. Console arguments can contain\n  // huge DOM trees, proxied objects, or cyclic graphs; retaining them all while\n  // Eruda loads can pin substantial parts of the page in memory.\n  const queue = [];
+  // Keep only a small, bounded startup buffer. Console arguments can contain
+  // huge DOM trees, proxied objects, or cyclic graphs; retaining them all while
+  // Eruda loads can pin substantial parts of the page in memory.
+  const queue = [];
   const MAX_EARLY_LOGS = 100;
   let active = true;
-  const push = (level, args) => {\n    if (!active) return;\n    try {\n      const safeArgs = Array.from(args || []).slice(0, 8);\n      if (queue.length >= MAX_EARLY_LOGS) queue.shift();\n      queue.push({ level, args: safeArgs, time: Date.now() });\n    } catch (_) {}\n  };
+  const push = (level, args) => {
+    if (!active) return;
+    try {
+      const safeArgs = Array.from(args || []).slice(0, 8);
+      if (queue.length >= MAX_EARLY_LOGS) queue.shift();
+      queue.push({ level, args: safeArgs, time: Date.now() });
+    } catch (_) {}
+  };
   methods.forEach((name) => {
     try {
       const original = consoleObject[name];
