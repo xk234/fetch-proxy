@@ -899,14 +899,15 @@ function installPenguinEruda(doc, openPanel = false) {
             const host = $el && typeof $el.get === "function" ? $el.get(0) :
               ($el && $el[0]) || ($el && $el.nodeType === 1 ? $el : null);
             if (!host) throw new Error("Eruda did not provide a DexX tool container.");
-            host.style.cssText = "display:flex!important;flex:1 1 auto!important;flex-direction:column!important;height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important;padding:0!important;margin:0!important;";
+            this._dexxHost = host;
+            host.style.cssText = "display:flex;flex:1 1 auto!important;flex-direction:column!important;height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important;padding:0!important;margin:0!important;";
             const mounted = settings.mountInto(host);
             if (!mounted) {
               host.textContent = "DexX settings could not mount. Check the proxied page console for [DexX Eruda] diagnostics.";
               throw new Error("DexX settings mountInto() returned false.");
             }
           },
-          show() { this._$el?.show?.(); return this; },
+          show() { this._$el?.show?.(); if(this._dexxHost)this._dexxHost.style.display="flex"; return this; },
           hide() { this._$el?.hide?.(); return this; },
           destroy() {
             try { settings.unmount && settings.unmount(); } catch (_) {}
