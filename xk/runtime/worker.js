@@ -6,7 +6,32 @@
  const route=value=>{const u=new URL(value,script||target);if(/(^|\.)((jsdelivr\.net)|(unpkg\.com)|(cdnjs\.cloudflare\.com))$/i.test(u.hostname))return u.href;const parts=u.pathname.split("/").filter(Boolean).map(encodeURIComponent).join("/"),tail=(parts?"/"+parts:"")+(u.pathname.endsWith("/")?"/":"");return "/__xk__/r/"+encodeURIComponent(session)+"/"+encode(u.origin)+"/"+Array(DEPTH).fill(MARKER).join("/")+tail+u.search;};
  const nativeFetch=self.fetch.bind(self);self.fetch=(input,init)=>{const raw=input instanceof Request?input.url:String(input);if(/^\/__xk__\//.test(raw))return nativeFetch(input,init);const routed=route(raw);return input instanceof Request?nativeFetch(new Request(routed,input),init):nativeFetch(routed,init);};
  const idb=self.indexedDB,open=idb?.open?.bind(idb),del=idb?.deleteDatabase?.bind(idb);if(open){idb.open=function(name,version){return arguments.length>1?open(prefix+name,version):open(prefix+name);};idb.deleteDatabase=name=>del(prefix+name);}
- if(self.caches){const c=self.caches,op=c.open.bind(c),de=c.delete.bind(c),ha=c.has.bind(c),ke=c.keys.bind(c),ma=c.match.bind(c);c.open=n=>op(prefix+n);c.delete=n=>de(prefix+n);c.has=n=>ha(prefix+n);c.match=(request,options={})=>ma(request,{...options,cacheName:options.cacheName?prefix+options.cacheName:undefined});c.keys=async()=>(await ke()).filter(n=>n.startsWith(prefix)).map(n=>n.slice(prefix.length));}
+ if(self.caches){
+  const c=self.caches,op=c.open.bind(c),de=c.delete.bind(c),ha=c.has.bind(c),ke=c.keys.bind(c),ma=c.match.bind(c);
+  const cacheRequest=input=>{
+   if(input==null)return input;const raw=input instanceof Request?input.url:String(input);let u;
+   try{u=new URL(raw,script||target)}catch(_){return input}
+   if(u.origin===origin)return input;
+   if(u.origin===self.__XK_PROXY_ORIGIN__||!/^https?:$/.test(u.protocol)){
+    const base=new URL(".",target),relative=u.pathname.replace(/^\/+/,""),mapped=new URL(relative+u.search,base);
+    return input instanceof Request?new Request(mapped.href,input):mapped.href;
+   }
+   return input;
+  };
+  const wrapCache=cache=>new Proxy(cache,{get(t,p){
+   if(p==="match")return(req,opts)=>t.match(cacheRequest(req),opts);
+   if(p==="matchAll")return(req,opts)=>req?t.matchAll(cacheRequest(req),opts):t.matchAll(undefined,opts);
+   if(p==="put")return(req,res)=>t.put(cacheRequest(req),res);
+   if(p==="delete")return(req,opts)=>t.delete(cacheRequest(req),opts);
+   if(p==="keys")return(req,opts)=>req?t.keys(cacheRequest(req),opts):t.keys(undefined,opts);
+   if(p==="add")return async input=>{const req=new Request(cacheRequest(input)),res=await self.fetch(req);if(!res.ok)throw new TypeError("Cache.add failed: "+res.status);await t.put(req,res)};
+   if(p==="addAll")return async inputs=>{await Promise.all(inputs.map(async input=>{const req=new Request(cacheRequest(input)),res=await self.fetch(req);if(!res.ok)throw new TypeError("Cache.addAll failed: "+res.status);await t.put(req,res)}))};
+   const v=Reflect.get(t,p,t);return typeof v==="function"?v.bind(t):v;
+  }});
+  c.open=async n=>wrapCache(await op(prefix+n));c.delete=n=>de(prefix+n);c.has=n=>ha(prefix+n);
+  c.match=(req,opts={})=>ma(cacheRequest(req),{...opts,cacheName:opts.cacheName?prefix+opts.cacheName:undefined});
+  c.keys=async()=>(await ke()).filter(n=>n.startsWith(prefix)).map(n=>n.slice(prefix.length));
+ }
  if(self.navigator?.storage?.getDirectory){const m=self.navigator.storage,original=m.getDirectory.bind(m);m.getDirectory=async()=>{const root=await original(),sites=await root.getDirectoryHandle("__xk_sites__",{create:true});return sites.getDirectoryHandle(hash(origin),{create:true});};}
  if(self.BroadcastChannel){const Native=self.BroadcastChannel;self.BroadcastChannel=new Proxy(Native,{construct(T,args){return new T("xk:"+hash(origin)+":"+String(args[0]||""));}});}
  if(self.navigator?.locks?.request){const locks=self.navigator.locks,request=locks.request.bind(locks);locks.request=(name,...args)=>request("xk:"+hash(origin)+":"+String(name),...args);}
