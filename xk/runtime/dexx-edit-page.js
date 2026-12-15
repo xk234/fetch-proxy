@@ -168,36 +168,89 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       remember(baseline);
       setStatus("Snapshot refreshed from the live page.");
     };
-    const isProtected = (node) => !!(node?.nodeType === 1 && (
-      node.shadowRoot || node.matches?.("script,style,link,meta,.eruda-container,.eruda-entry-btn,[data-eruda],[data-n3xn-edit-page-ui]")
-    ));
-    const patchChildren = (live, target) => {
-      const desired = Array.from(target.childNodes).filter(node => !(node.nodeType === 1 && node.localName === "script"));
-      const existing = Array.from(live.childNodes).filter(node => !isProtected(node));
+    const isProtected = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      const identity = ((node.id || "") + " " +
+        (typeof node.className === "string" ? node.className : "")).toLowerCase();
+      return !!node.shadowRoot || identity.includes("eruda") ||
+        node.hasAttribute("data-eruda") || node.localName === "script";
+    };
+    const sameNodeKind = (live, target) => {
+      if (!live || !target || live.nodeType !== target.nodeType) return false;
+      if (live.nodeType === 1) return live.namespaceURI === target.namespaceURI && live.localName === target.localName;
+      return live.nodeType === 3 || live.nodeType === 8;
+    };
+    const preserveLiveResourceAttribute = (tag, attribute) => {
+      const name = String(attribute || "").toLowerCase();
+      if (["img","source","picture"].includes(tag))
+        return ["src","srcset","sizes","crossorigin","referrerpolicy","loading","decoding"].includes(name);
+      if (tag === "video" || tag === "audio")
+        return ["src","poster","preload","crossorigin"].includes(name);
+      return false;
+    };
+    const syncElementAttributes = (live, target) => {
+      const tag = String(live.localName || "").toLowerCase();
+      Array.from(live.attributes).forEach(attr => {
+        if (preserveLiveResourceAttribute(tag, attr.name)) return;
+        if (!target.hasAttributeNS(attr.namespaceURI, attr.localName))
+          live.removeAttributeNS(attr.namespaceURI, attr.localName);
+      });
+      Array.from(target.attributes).forEach(attr => {
+        if (preserveLiveResourceAttribute(tag, attr.name)) return;
+        if (live.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value)
+          live.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+      });
+    };
+    // This mirrors the in-place Sources apply path: reuse matching live nodes,
+    // preserve listeners/framework references/form state/resources, and never
+    // replace the body or debugger-owned subtrees.
+    const patchNode = (live, target, isRoot = false) => {
+      if (!sameNodeKind(live, target)) return false;
+      if (live.nodeType === 3 || live.nodeType === 8) {
+        if (live.nodeValue !== target.nodeValue) live.nodeValue = target.nodeValue;
+        return true;
+      }
+      if (isProtected(live) || isProtected(target)) return true;
+      if (!isRoot) syncElementAttributes(live, target);
+      if (!isRoot && ["input","textarea","select"].includes(live.localName)) return true;
+      const targetChildren = Array.from(target.childNodes).filter(node =>
+        !(node.nodeType === 1 && node.localName === "script")
+      );
+      const liveChildren = Array.from(live.childNodes);
       let cursor = 0;
-      for (const next of desired) {
-        const current = existing[cursor];
-        if (current && current.nodeType === next.nodeType &&
-            (current.nodeType !== 1 || (current.localName === next.localName && current.namespaceURI === next.namespaceURI))) {
-          if (current.nodeType === 3 || current.nodeType === 8) current.nodeValue = next.nodeValue;
-          else {
-            for (const attr of Array.from(current.attributes)) if (!next.hasAttribute(attr.name)) current.removeAttribute(attr.name);
-            for (const attr of Array.from(next.attributes)) current.setAttribute(attr.name, attr.value);
-            if (!isProtected(current) && !["input","textarea","select"].includes(current.localName)) patchChildren(current, next);
-          }
+      for (const targetChild of targetChildren) {
+        while (cursor < liveChildren.length && isProtected(liveChildren[cursor])) cursor++;
+        const current = liveChildren[cursor] || null;
+        if (current && sameNodeKind(current, targetChild)) {
+          patchNode(current, targetChild);
           cursor++;
         } else {
-          live.insertBefore(doc.importNode(next, true), current || null);
+          live.insertBefore(doc.importNode(targetChild, true), current);
         }
       }
-      for (; cursor < existing.length; cursor++) existing[cursor].remove();
+      while (cursor < liveChildren.length) {
+        const stale = liveChildren[cursor++];
+        if (stale.parentNode === live && !isProtected(stale)) stale.remove();
+      }
+      return true;
+    };
+    const applyParsedBody = parsedBody => {
+      if (!doc.body) throw new Error("The current page has no body element.");
+      if (!parsedBody) throw new Error("The edited HTML has no body element.");
+      cleanBlocksiTree(parsedBody);
+      patchNode(doc.body, parsedBody, true);
+      cleanBlocksiTree(doc.body);
     };
     const applyCode = () => {
+      if (!editor) {
+        setStatus("Apply is paused because Monaco has not initialized. Reopen Code and wait for “Monaco ready”; no page changes were made.");
+        return;
+      }
       try {
         const parsed = new win.DOMParser().parseFromString(getCode(), "text/html");
         if (!parsed.body) throw new Error("Could not parse HTML.");
         if (!win.confirm("Apply this HTML to the live page body? Scripts and Eruda UI are preserved; ordinary DOM content and attributes will change.")) return;
-        patchChildren(doc.body, parsed.body);
+        applyParsedBody(parsed.body);
         if (parsed.title) doc.title = parsed.title;
         baseline = snapshot();
         visual.innerHTML = baseline;
@@ -214,7 +267,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       $("[data-visual-tools]").classList.toggle("ep-hidden", next !== "visual");
       root.querySelectorAll("[data-mode]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === next)));
       if (next === "visual") { visual.innerHTML = getCode(); visual.contentEditable = String(editable); }
-      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.14").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
+      if (next === "storage" && !storageMounted) { storageMounted = true; import("/xk/runtime/dexx-edit-storage.js?v=4.9.15").then(({mountEditPageStorage}) => mountEditPageStorage(storageHost, win, doc)).catch(error => { storageHost.textContent = "Storage explorer failed to load: " + (error.message || error); }); }
       else if (editor) editor.layout();
     };
     let selectedNode = null;
@@ -246,7 +299,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           delete node.dataset.epPreviousOutline;
         });
         const parsed = new win.DOMParser().parseFromString(visualCopy.innerHTML, "text/html");
-        patchChildren(doc.body, parsed.body);
+        applyParsedBody(parsed.body);
         baseline = snapshot(); setCode(baseline); visual.innerHTML = baseline;
         clearSelection(); remember(baseline); setStatus("Visual changes applied.");
       } catch (error) { setStatus("Visual apply failed: " + (error.message || error)); }
@@ -333,8 +386,23 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const currentValue = getCode();
       const fallbackHost = code;
       setStatus("Loading the locally cached Monaco editor…");
-      Promise.resolve().then(() => loadMonaco()).then(() => {
+      Promise.resolve().then(() => loadMonaco()).then((base) => {
         if (disposed || !fallbackHost.isConnected || !win.monaco?.editor) return;
+        const styleRoot = root.getRootNode?.();
+        const cssRoot = styleRoot && styleRoot.nodeType === 11 ? styleRoot : (doc.head || doc.documentElement);
+        const cssBase = String(base || win.__n3xnMonacoBase || "/monaco/min/").replace(/\\/?$/, "/");
+        for (const [name, href] of [
+          ["editor", cssBase + "vs/editor/editor.main.css"],
+          ["codicons", cssBase + "vs/base/browser/ui/codicons/codicon/codicon.css"]
+        ]) {
+          if (!cssRoot.querySelector?.('link[data-dexx-edit-monaco="' + name + '"]')) {
+            const link = doc.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.dataset.dexxEditMonaco = name;
+            cssRoot.appendChild(link);
+          }
+        }
         const editorHost = doc.createElement("div");
         editorHost.className = "ep-code";
         fallbackHost.replaceWith(editorHost);
