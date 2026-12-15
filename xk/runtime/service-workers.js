@@ -7,7 +7,8 @@
  let target;try{target=new URL(meta.content)}catch(_){return}
  const container=navigator.serviceWorker;
  const nativeControllerGetter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(container),"controller")?.get;
- const getProxyController=()=>{try{return nativeControllerGetter?.call(container)||null}catch(_){return null}};
+ const initialProxyController=container.controller;
+ const getProxyController=()=>{try{return nativeControllerGetter?.call(container)||initialProxyController||null}catch(_){return initialProxyController||null}};
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
@@ -94,6 +95,14 @@
  define("getRegistrations",async()=>[...regs.values()]);
  define("ready",ready);
  try{Object.defineProperty(container,"controller",{configurable:true,get:()=>matching()?.active||null})}catch(_){}
+ try{
+  class VirtualServiceWorker{static [Symbol.hasInstance](value){return value instanceof WorkerFacade}}
+  class VirtualServiceWorkerRegistration{static [Symbol.hasInstance](value){return value instanceof Registration}}
+  class VirtualServiceWorkerContainer{static [Symbol.hasInstance](value){return value===container}}
+  Object.defineProperty(window,"ServiceWorker",{configurable:true,value:VirtualServiceWorker});
+  Object.defineProperty(window,"ServiceWorkerRegistration",{configurable:true,value:VirtualServiceWorkerRegistration});
+  Object.defineProperty(window,"ServiceWorkerContainer",{configurable:true,value:VirtualServiceWorkerContainer});
+ }catch(_){}
  window.__DEXX_VIRTUAL_SW__={version:"0.2.0",target:target.href,registrations:regs,ready,getController:()=>matching()?.active||null};
  console.info("[DexX SW] Virtual Service Worker layer active:",target.origin);
 })();
