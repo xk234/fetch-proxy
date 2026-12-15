@@ -26,7 +26,7 @@
  const registration={scope,active:null,installing:null,waiting:null,updateViaCache:"imports",navigationPreload:{enable:async()=>{},disable:async()=>{},getState:async()=>({enabled:false,headerValue:""})},update(){postMessage({type:"update"})},unregister(){postMessage({type:"unregister"})}};
  try{Object.defineProperty(self,"registration",{configurable:true,value:registration});Object.defineProperty(self,"clients",{configurable:true,value:clients})}catch(_){}
  self.skipWaiting=async()=>{};
- self.addEventListener("message",async event=>{const d=event.data||{};
+ nativeAdd("message",async event=>{const d=event.data||{};
   if(d.type==="lifecycle"){try{await dispatch(d.event,new ExtendableEvent(d.event));postMessage({type:"reply",id:d.id,ok:true})}catch(e){postMessage({type:"reply",id:d.id,error:String(e?.message||e)})}}
   if(d.type==="fetch"){try{const e=new FetchEvent(d.request);await dispatch("fetch",e);if(!e.handled){postMessage({type:"reply",id:d.id,handled:false});return}const r=await e.responsePromise;if(!(r instanceof Response))throw new TypeError("respondWith must resolve to a Response");const body=await r.arrayBuffer();postMessage({type:"reply",id:d.id,handled:true,status:r.status,statusText:r.statusText,headers:[...r.headers],body},[body])}catch(e){postMessage({type:"reply",id:d.id,handled:true,error:String(e?.message||e)})}}
   if(d.type==="message"){try{const e=new MessageEvent("message",{data:d.data,origin:d.origin||"",ports:[]});await dispatch("message",e)}catch(e){postMessage({type:"worker-error",error:String(e?.message||e)})}}
