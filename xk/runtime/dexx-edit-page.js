@@ -380,7 +380,8 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
       const action = button.dataset.action;
       try {
         if (action === "refresh") refresh();
-        else if (action === "apply-visual") applyVisual();\n        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;try{eruda.show()}catch(_){}setStatus("On-page editor closed. Changes were applied live.")}}); try{eruda.hide()}catch(_){} }
+        else if (action === "apply-visual") applyVisual();
+        else if (action === "on-page") { if(this.onPageEditor){this.onPageEditor.destroy();this.onPageEditor=null;} this.onPageEditor=createOnPageEditor({win,doc,onStatus:setStatus,onExit:()=>{this.onPageEditor=null;try{eruda.show()}catch(_){}setStatus("On-page editor closed. Changes were applied live.")}}); try{eruda.hide()}catch(_){} }
         else if (action === "clear-selection") { clearSelection(); setStatus("Selection cleared."); }
         else if (action === "toggle-draw") { const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.classList.toggle("active",enabled);visualEditor?.setDrawMode(enabled); }
         else if (action === "toggle-drag") {const enabled=button.getAttribute("aria-pressed")!=="true";button.setAttribute("aria-pressed",String(enabled));button.textContent="Drag: "+(enabled?"on":"off");visualEditor?.setDragEnabled(enabled)}
