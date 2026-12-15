@@ -282,7 +282,7 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         applyParsedBody(parsed.body);
         if (parsed.title) doc.title = parsed.title;
         baseline = snapshot();
-        visual.innerHTML = baseline;
+        visual.innerHTML = baseline;visualEditor?.setHTML(baseline);
         remember(baseline);
         setStatus("HTML applied to the live page. Scripts were not executed.");
       } catch (error) { setStatus("Apply failed: " + (error.message || error)); }
@@ -311,11 +311,11 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
         visualCopy.querySelectorAll("[data-ep-selected],[data-ep-hover],[data-ep-dragging]").forEach(node => {node.removeAttribute("data-ep-selected");node.removeAttribute("data-ep-hover");node.removeAttribute("data-ep-dragging")});
         const parsed = new win.DOMParser().parseFromString(visualCopy.innerHTML, "text/html");
         applyParsedBody(parsed.body);
-        baseline = snapshot(); setCode(baseline); visual.innerHTML = baseline;
-        clearSelection(); remember(baseline); setStatus("Visual changes applied.");
+        baseline = snapshot(); setCode(baseline);
+        clearSelection(); visualEditor?.setHTML(baseline);remember(baseline); setStatus("Visual changes applied.");
       } catch (error) { setStatus("Visual apply failed: " + (error.message || error)); }
     };
-    const command = (name, value) => { visual.focus(); doc.execCommand(name, false, value); setCode(visual.innerHTML); };
+    const command = (name, value) => { visual.focus(); doc.execCommand(name, false, value); setCode(visual.innerHTML);visualEditor?.commit?.("Format text"); };
     root.addEventListener("click", async (event) => {
       const button = event.target.closest("button");
       if (!button) return;
@@ -355,16 +355,16 @@ export function installEditPageTool(win = window, doc = win.document, loadMonaco
           if (next >= 0 && next < history.length) { historyIndex = next; setCode(history[next]); visual.innerHTML = history[next]; setStatus(action === "undo" ? "Undo." : "Redo."); }
         } else if (action === "link") { const url = win.prompt("Link URL:"); if (url) command("createLink", url); }
         else if (action === "image") { const url = win.prompt("Image URL:"); if (url) command("insertImage", url); }
-        else if (action === "color") { const color = win.prompt("CSS color:", "#258bff"); if (color) command("foreColor", color); }
+        else if (action === "color") { const color = win.prompt("CSS color:", win.__DEXX_THEME__?.accent||"#39ff14"); if (color) command("foreColor", color); }
         else if (action === "remove-format") command("removeFormat");
         else if (action === "duplicate" || action === "delete" || action === "up" || action === "down") {
           const node = selectedElement();
           if (!node || node === visual) { setStatus("Select an element in Visual mode first."); return; }
           if (action === "duplicate") node.after(node.cloneNode(true));
-          if (action === "delete") node.remove();
+          if (action === "delete") {visualEditor?.removeSelected?.();return;}
           if (action === "up" && node.previousElementSibling) node.parentNode.insertBefore(node, node.previousElementSibling);
           if (action === "down" && node.nextElementSibling) node.parentNode.insertBefore(node.nextElementSibling, node);
-          setCode(visual.innerHTML);
+          visualEditor?.commit?.(action==="duplicate"?"Duplicate element":"Reorder element");setCode(visual.innerHTML);
         } else if (action === "inspect") {
           const node = selectedElement();
           if (node) { eruda.get("elements")?.select?.(node); eruda.show("elements"); }
