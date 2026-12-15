@@ -205,45 +205,23 @@ function n3xnMonacoHexColor(value, fallback = "#000000") {
 
 function definePenguinMonacoTheme(win) {
   if (!win.monaco?.editor) return "vs-dark";
-  const root = win.eruda?._$el?.get ? win.eruda._$el.get(0) : null;
-  const searchRoot = root?.shadowRoot || root;
-  const nodes = searchRoot ? [root, ...Array.from(searchRoot.querySelectorAll("*"))] : [];
-  let background = "#000000";
-  let foreground = "#f2f4f8";
-  for (const node of nodes) {
-    if (!node || !node.isConnected) continue;
-    const style = win.getComputedStyle(node);
-    const bg = style.backgroundColor;
-    if (bg && bg !== "transparent" && !/rgba\([^)]*,\s*0\s*\)$/.test(bg)) {
-      background = n3xnMonacoHexColor(bg, background);
-      if (style.color) foreground = n3xnMonacoHexColor(style.color, foreground);
-      if (/panel|container|content|body/i.test(String(node.className || ""))) break;
-    }
-  }
+  // Never sample arbitrary Eruda descendants: Elements highlights must not
+  // bleed into the Monaco editor canvas.
   const name = "n3xn-eruda-live";
   try {
     win.monaco.editor.defineTheme(name, {
       base: "vs-dark", inherit: true, rules: [],
       colors: {
-        "editor.background": background,
-        "editor.foreground": foreground,
-        "editorCursor.foreground": foreground,
-        "editor.selectionBackground": "#FF334F61",
-        "editor.inactiveSelectionBackground": "#FF334F38",
-        "editor.selectionHighlightBackground": "#FF334F29",
-        "editor.wordHighlightBackground": "#FF334F24",
-        "editor.wordHighlightStrongBackground": "#FF334F3D",
-        "editor.lineHighlightBackground": "#FFFFFF0B",
-        "editorLineNumber.foreground": "#D2DCEB6B",
-        "editorLineNumber.activeForeground": foreground,
-        "editorWidget.background": background,
-        "editorWidget.border": "#FFFFFF24",
-        "editorSuggestWidget.background": background,
-        "editorSuggestWidget.border": "#FFFFFF24",
-        "editorHoverWidget.background": background,
-        "editorHoverWidget.border": "#FFFFFF24",
-        "minimap.background": background,
-        "editorGutter.background": background
+        "editor.background": "#0b1019", "editor.foreground": "#e8eef8",
+        "editorCursor.foreground": "#e8eef8", "editor.selectionBackground": "#264f78",
+        "editor.inactiveSelectionBackground": "#20364d", "editor.selectionHighlightBackground": "#ffffff18",
+        "editor.wordHighlightBackground": "#ffffff12", "editor.wordHighlightStrongBackground": "#ffffff20",
+        "editor.lineHighlightBackground": "#ffffff08", "editorLineNumber.foreground": "#8293aa",
+        "editorLineNumber.activeForeground": "#dce8f8", "editorWidget.background": "#111b2a",
+        "editorWidget.border": "#34445e", "editorSuggestWidget.background": "#111b2a",
+        "editorSuggestWidget.border": "#34445e", "editorHoverWidget.background": "#111b2a",
+        "editorHoverWidget.border": "#34445e", "minimap.background": "#0b1019",
+        "editorGutter.background": "#0b1019"
       }
     });
     return name;
@@ -253,7 +231,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.6").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.7").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
@@ -962,6 +940,11 @@ function installPenguinEruda(doc, openPanel = false) {
           await win.__n3xnErudaInitPromise;
           // Eruda's public add() API is only active after init(). Register the isolated DexX iframe tool afterward; it no longer moves page-level settings DOM.
           installDexXErudaTool(win);
+          if (!win.__n3xnEditPageLoader) {
+            win.__n3xnEditPageLoader = import("/xk/runtime/dexx-edit-page.js?v=4.9.7")
+              .then(({installEditPageTool}) => installEditPageTool(win, doc))
+              .catch(error => { win.console.warn("[DexX Edit Page] Module load failed:", error); return false; });
+          }
 
           if (win.__n3xnRuntimeMonitor) win.__n3xnRuntimeMonitor.installTool(win.eruda);
           const consoleTool = win.eruda.get && win.eruda.get("console");
@@ -972,6 +955,9 @@ function installPenguinEruda(doc, openPanel = false) {
               displayUnenumerable: true, displayGetterVal: true,
               lazyEvaluation: true, maxLogNum: 300
             };
+            let historyLimit = 300;
+            try { historyLimit = Math.max(100, Math.min(10000, Number(win.localStorage.getItem("n3xn_eruda_log_limit")) || 300)); } catch (_) {}
+            consoleDefaults.maxLogNum = historyLimit;
             Object.keys(consoleDefaults).forEach((key) => consoleTool.config.set(key, consoleDefaults[key]));
           }
           const elementsTool = win.eruda.get && win.eruda.get("elements");
@@ -979,7 +965,9 @@ function installPenguinEruda(doc, openPanel = false) {
             // Keep the Elements inspector available without globally wrapping
             // every page addEventListener/removeEventListener call. Listener
             // tracking is opt-in inspection work, not background instrumentation.
-            elementsTool.config.set("overrideEventTarget", false);
+            let trackListeners = false;
+            try { trackListeners = win.localStorage.getItem("n3xn_eruda_listener_tracking") === "1"; } catch (_) {}
+            elementsTool.config.set("overrideEventTarget", trackListeners);
           }
           installN3xnErudaEnhancements(win, doc);
           if (win.__n3xnDiagnosticCapture) win.__n3xnDiagnosticCapture.flush();
