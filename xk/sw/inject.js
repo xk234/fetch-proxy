@@ -2,7 +2,7 @@
 (() => {
  const X=self.XKSW;
  X.injectDocument=async(response,target,session,request)=>{
-  if(!response||!request||!X.isNavigation(request)||request.method!=="GET")return response;
+  if(!response||!request||!X.isNavigation(request)||request.method==="HEAD")return response;
   const type=(response.headers.get("content-type")||"").toLowerCase();
   if(response.status!==200||!response.body||!type.includes("text/html"))return response;
   if((response.headers.get("cache-control")||"").toLowerCase().includes("no-transform"))return response;
