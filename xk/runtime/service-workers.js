@@ -11,6 +11,32 @@
  const initialProxyController=container.controller;
  const getProxyController=()=>{try{return nativeControllerGetter?.call(container)||initialProxyController||null}catch(_){return initialProxyController||null}};
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+ const cachePrefix="__xk_"+hash(target.origin)+"__";
+ if(window.caches&&!window.__DEXX_SW_CACHE_PARTITIONED__){
+  const storage=window.caches,open=storage.open.bind(storage),del=storage.delete.bind(storage),has=storage.has.bind(storage),match=storage.match.bind(storage),keys=storage.keys.bind(storage);
+  const cacheRequest=input=>{
+   if(input==null)return input;const raw=input instanceof Request?input.url:String(input);let u;
+   try{u=new URL(raw,location.href)}catch(_){return input}
+   if(u.origin!==location.origin)return input;
+   const relative=u.pathname.replace(/^\/+/,""),mapped=new URL(relative+u.search,new URL(".",target));
+   return input instanceof Request?new Request(mapped.href,input):mapped.href;
+  };
+  const wrapCache=cache=>new Proxy(cache,{get(t,p){
+   if(p==="match")return(req,opts)=>t.match(cacheRequest(req),opts);
+   if(p==="matchAll")return(req,opts)=>req?t.matchAll(cacheRequest(req),opts):t.matchAll(undefined,opts);
+   if(p==="put")return(req,res)=>t.put(cacheRequest(req),res);
+   if(p==="add")return req=>t.add(cacheRequest(req));
+   if(p==="addAll")return reqs=>t.addAll(reqs.map(cacheRequest));
+   if(p==="delete")return(req,opts)=>t.delete(cacheRequest(req),opts);
+   if(p==="keys")return(req,opts)=>req?t.keys(cacheRequest(req),opts):t.keys(undefined,opts);
+   const v=Reflect.get(t,p,t);return typeof v==="function"?v.bind(t):v;
+  }});
+  storage.open=async name=>wrapCache(await open(cachePrefix+String(name)));
+  storage.delete=name=>del(cachePrefix+String(name));storage.has=name=>has(cachePrefix+String(name));
+  storage.match=(req,opts={})=>match(cacheRequest(req),{...opts,cacheName:opts.cacheName?cachePrefix+opts.cacheName:undefined});
+  storage.keys=async()=>(await keys()).filter(n=>n.startsWith(cachePrefix)).map(n=>n.slice(cachePrefix.length));
+  window.__DEXX_SW_CACHE_PARTITIONED__=true;
+ }
  const key="__dexx_sw_registry__:"+hash(target.origin),base=new URL(".",target.href).pathname,proxySession=document.querySelector('meta[name="xk-proxy-eruda"]')?.content||hash(target.href),regs=new Map();
  const current=()=>{const p=location.pathname.startsWith(base)?location.pathname:base+location.pathname.replace(/^\/+/,"");return new URL(p+location.search,target.origin).href};
  const asTarget=(value,baseURL=target.href)=>{const u=new URL(value,baseURL);if(u.origin===location.origin){const p=u.pathname.startsWith(base)?u.pathname:base+u.pathname.replace(/^\/+/,"");return new URL(p+u.search+u.hash,target.origin).href}return u.href};
