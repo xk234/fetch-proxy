@@ -236,7 +236,7 @@ function definePenguinMonacoTheme(win) {
 function installN3xnErudaEnhancements(win, doc) {
   if (!win || !doc || !win.eruda) return;
   if (!win.__n3xnDexXErudaAppearanceLoader) {
-    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.18").then(({createErudaAppearance}) => {
+    win.__n3xnDexXErudaAppearanceLoader = import("/xk/runtime/dexx-eruda-appearance.js?v=4.9.20").then(({createErudaAppearance}) => {
       const controller = createErudaAppearance(win);
       win.__n3xnDexXErudaAppearance = controller;
       let saved={};try{saved=JSON.parse(win.localStorage.getItem("n3xn_dexx_window_defaults_v1")||"{}")||{}}catch(_){}
@@ -1139,3 +1139,41 @@ function installPenguinEruda(doc, openPanel = false) {
 
 // Preload on this document but keep the Eruda panel hidden until its entry button is clicked.
 installPenguinEruda(document, false);
+
+// Network iframe documents are injected by the service worker. This observer
+// additionally boots same-origin blob:/srcdoc frames after load without
+// replacing their documents or changing their source.
+(function installDexXIframeBootstrap(){
+  const win=window,doc=document;
+  if(win.__dexxIframeBootstrapInstalled)return;
+  win.__dexxIframeBootstrapInstalled=true;
+  const seen=new WeakSet();
+  const boot=frame=>{
+    if(!frame||seen.has(frame))return;
+    seen.add(frame);
+    const attempt=()=>{
+      try{
+        const child=frame.contentDocument;
+        if(!child||!child.defaultView)return;
+        const href=String(frame.getAttribute("src")||"");
+        const special=/^(?:blob:|about:srcdoc|javascript:)/i.test(href)||frame.hasAttribute("srcdoc");
+        if(special||child.readyState!=="loading")installPenguinEruda(child,false);
+      }catch(_){}
+    };
+    frame.addEventListener("load",attempt,{passive:true});
+    attempt();
+  };
+  const scan=root=>{try{root.querySelectorAll("iframe,frame").forEach(boot)}catch(_){}};
+  scan(doc);
+  try{
+    const observer=new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes||[]){
+        if(node.nodeType!==1)continue;
+        if(node.matches?.("iframe,frame"))boot(node);
+        scan(node);
+      }
+    });
+    observer.observe(doc.documentElement||doc,{childList:true,subtree:true});
+    win.__dexxIframeBootstrapObserver=observer;
+  }catch(_){}
+})();
