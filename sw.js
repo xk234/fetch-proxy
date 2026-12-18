@@ -1,8 +1,8 @@
 /* DexX FetchProxy — static Pages Service Worker. No Pages Functions required. */
 importScripts("/xk/sw/config.js","/xk/sw/storage.js","/xk/sw/scramjet-state.js","/xk/sw/codec.js","/xk/sw/routes.js","/xk/sw/compat.js","/xk/sw/sessions.js","/xk/sw/inject.js","/xk/sw/errors.js","/xk/sw/monaco.js","/xk/sw/fetch.js","/xk/sw/lifecycle.js");
 const X=self.XKSW;
-const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
-const isProxyRuntimeAsset=path=>path.startsWith("/xk/runtime/")||path.startsWith("/xk/sw/")||path.startsWith("/xk/errors/")||path==="/js/penguin-eruda.js"||path==="/js/eruda-controls.js"||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/__xk_errors__/");
+const isLocalAsset=path=>X.CONTROL_PATHS.has(path)||path.startsWith("/xk/")||path.startsWith("/js/")||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/wisp/")||path.startsWith("/__xk_errors__/");
+const isProxyRuntimeAsset=path=>path.startsWith("/xk/runtime/")||path.startsWith("/xk/sw/")||path.startsWith("/xk/errors/")||path==="/js/penguin-eruda.js"||path==="/js/eruda-controls.js"||path.startsWith("/eruda/")||path.startsWith("/eruda-plugins/")||path.startsWith("/monaco/")||path.startsWith("/wisp/")||path.startsWith("/__xk_errors__/");
 const requestDetails=request=>{
  const headers={};try{request.headers.forEach((value,key)=>{headers[key]=/authorization|cookie|token|api[-_]?key|secret|password/i.test(key)?"[redacted]":String(value).slice(0,500);});}catch(_){}
  return{headers,referrer:request.referrer,referrerPolicy:request.referrerPolicy,cache:request.cache,credentials:request.credentials,redirect:request.redirect,integrity:request.integrity,keepalive:request.keepalive,bodyPresent:request.body!==null,bodyUsed:request.bodyUsed};
