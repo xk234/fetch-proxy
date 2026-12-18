@@ -17,7 +17,7 @@
    const nonceMatch=html.match(/<script\b[^>]*\bnonce\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
    const nonce=nonceMatch?(nonceMatch[1]??nonceMatch[2]??nonceMatch[3]??""):"";
    const nonceAttr=nonce?' nonce="'+String(nonce).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"':"";
-   const early=marker+targetMeta+'<script data-xk-service-workers src="/xk/runtime/service-workers.js?v=4.9.28"'+nonceAttr+'></script>';
+   const early=marker+targetMeta+'<script data-xk-wisp-bridge src="/wisp/client.js?v=4.9.42"'+nonceAttr+'></script>'+'<script data-xk-service-workers src="/xk/runtime/service-workers.js?v=4.9.28"'+nonceAttr+'></script>';
    const scripts=
     '<script defer data-xk-dexx-settings src="/xk/runtime/dexx-settings.js?v=4.9.41"'+nonceAttr+'></script>'+
     '<script defer data-xk-proxy-eruda="1" src="/js/penguin-eruda.js?v=4.9.41"'+nonceAttr+'></script>'+
