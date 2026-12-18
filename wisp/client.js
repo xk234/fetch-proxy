@@ -172,7 +172,6 @@
     if (message.type !== "DEXX_WISP_FETCH" || !event.ports?.[0]) return;
     const port = event.ports[0];
     requestViaWisp(message.request || {}).then(result => {
-      const transfer = result.body ? [port, result.body] : [port];
       port.postMessage({ ok: true, ...result }, result.body ? [result.body] : []);
       port.close();
     }).catch(error => {
