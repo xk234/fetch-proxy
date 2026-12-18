@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "description": "DexX Wisp endpoints plus GalaxyV7's separate HTTPS proxy destination directory. Galaxy entries are not Wisp servers and must not be passed to the Wisp protocol.",
+  "wisp_servers": {
+    "source": "xk234/dexx js/offline-proxy.js BUILTIN_WISPS",
+    "endpoints": [
+      "wss://hurt-agata-liventcord-api-7072e9a6.koyeb.app/",
+      "wss://definitelyscience.com/wisp/",
+      "wss://mages.io/wisp/",
+      "wss://lichology.com/wisp/",
+      "wss://motor-cycle-part.org/wisp/",
+      "wss://wisp.terbiumon.top/wisp/",
+      "wss://anura.pro/",
+      "wss://nebulaproxy.io/wisp/",
+      "wss://invisiproxy.com/wisp/",
+      "wss://english.algebra.teacher.vocabulary.homework.forwardersoft.com/wisp/",
+      "wss://dash.goip.de/wisp/",
+      "wss://wisp.rhw.one/wisp/",
+      "wss://area.forwardersoft.com/wisp/",
+      "wss://truf.the-nest.at/wisp/",
+      "wss://thoughts.forwardersoft.com/wisp/",
+      "wss://wisp.mercurywork.shop/"
+    ]
+  },
+  "galaxy_https_proxy_directory": {
+    "source": "xk234/GalaxyV7-Static _app/immutable/nodes/10.ByfdEjZY.js",
+    "groups": [
+      {
+        "name": "GoGuardian",
+        "urls": [
+          "http://vxukxnfbnr.indiaguru.com/",
+          "http://rfzoeoefqd.mundra.com/",
+          "http://fsgmtzxibg.9dejulio.gob.ar/",
+          "http://vdpliutfea.electricalone.com/",
+          "http://ryifaghswp.kinemasot.cl/",
+          "http://matjizwxjz.networkindia.com/",
+          "http://ilgsgcrmyr.blueprintdigital.ca/",
+          "http://hgsyhjzsrw.vivocolor.cl/",
+          "http://ewvoejtymz.tejidosdedignidad.org/",
+          "http://tqfnlyerxf.mounthoodlodge.info/",
+          "http://ocrkzmbzdj.moonstar.com.np/",
+          "http://cbfxlxsymj.rymconstrucciones.cl/",
+          "http://izomdtzdwb.alalalal.com/",
+          "http://owelzukxrp.pulsaudio.ro/",
+          "http://kmehbsozhu.gasppi.com.ar/",
+          "http://uurcfgmobs.jyotsnapandey.com.np/"
+        ]
+      },
+      {
+        "name": "Palo Alto",
+        "urls": [
+          "https://aura.extremewheeler.com/",
+          "https://aura.ez4u2nvme.com/",
+          "https://aura.ez4u2nvme.org/",
+          "https://aura.ezwebsites.com/",
+          "https://aura.fabricatmanual.ro/"
+        ]
+      },
+      {
+        "name": "iBoss",
+        "urls": [
+          "https://aura.actsministries.org/",
+          "https://aura.garethmusic.com/",
+          "https://aura.kinesaludlaserena.cl/",
+          "https://aura.mutsuura.com/",
+          "https://aura.propertyshots.net/"
+        ]
+      },
+      {
+        "name": "Content Keeper",
+        "urls": [
+          "https://aura.11thcircle.com/",
+          "https://aura.akm-s.ru/",
+          "https://aura.dd.msk.su/",
+          "https://aura.dineshbala.com.np/",
+          "https://aura.sesaech.gob.mx/"
+        ]
+      },
+      {
+        "name": "Linewize",
+        "urls": [
+          "https://aura.elmirador360.com/",
+          "https://aura.emtbiceland.is/",
+          "https://aura.screenclip.net/",
+          "https://aura.sdao.me/",
+          "https://aura.sia-tec.org/"
+        ]
+      },
+      {
+        "name": "Other",
+        "urls": [
+          "https://tinyurl.com/galaxyiscool"
+        ]
+      }
+    ]
+  }
+}
