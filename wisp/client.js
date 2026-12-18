@@ -25,7 +25,10 @@
   const HEALTH_KEY = "dexx.wisp.health.v1";
   const PREFERRED_KEY = "dexx.wisp.preferred.v1";
   const COOLDOWN_MS = 90_000;
-  const REQUEST_TIMEOUT_MS = 32_000;
+  const REQUEST_TIMEOUT_MS = 12_000;
+  const INIT_TIMEOUT_MS = 8_000;
+  const HANDSHAKE_TIMEOUT_MS = 2_800;
+  const MAX_ENDPOINT_ATTEMPTS = 4;
   const transports = new Map();
   const clientId = (() => {
     try { return crypto.randomUUID(); } catch (_) { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
@@ -65,7 +68,7 @@
       const module = await loadTransportModule();
       if (typeof module.default !== "function") throw new Error("Local Libcurl Wisp transport is unavailable");
       const transport = new module.default({ wisp: url });
-      await timeout(transport.init(), 22_000, "Wisp initialization");
+      await timeout(transport.init(), INIT_TIMEOUT_MS, "Wisp initialization");
       return transport;
     })();
     transports.set(url, pending);
@@ -79,6 +82,47 @@
     const ready = all.filter(url => !health[url]?.failedAt || now - health[url].failedAt >= COOLDOWN_MS);
     return ready.length ? ready : all;
   }
+  function probeEndpoint(url) {
+    return new Promise(resolve => {
+      const started = performance.now();
+      let socket, settled = false;
+      const finish = latency => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { socket?.close(); } catch (_) {}
+        resolve(latency);
+      };
+      const timer = setTimeout(() => finish(null), HANDSHAKE_TIMEOUT_MS);
+      try { socket = new WebSocket(url); }
+      catch (_) { finish(null); return; }
+      socket.onopen = () => finish(performance.now() - started);
+      socket.onerror = () => finish(null);
+      socket.onclose = () => { if (!settled) finish(null); };
+    });
+  }
+  async function rankedCandidates() {
+    const urls = candidates();
+    const now = Date.now();
+    const probed = await Promise.all(urls.map(async url => {
+      const prior = health[url];
+      if (prior?.healthy && prior.checkedAt && now - prior.checkedAt < 60_000) {
+        return { url, latency: Number(prior.latency) || 0 };
+      }
+      const latency = await probeEndpoint(url);
+      if (latency == null) {
+        publishHealth(url, { healthy: false, failedAt: Date.now(), reason: "websocket-handshake" });
+        return { url, latency: null };
+      }
+      publishHealth(url, { healthy: true, checkedAt: Date.now(), latency: Math.round(latency) });
+      return { url, latency };
+    }));
+    const ranked = probed.filter(item => item.latency != null).sort((a, b) => a.latency - b.latency);
+    const preferred = (() => { try { return localStorage.getItem(PREFERRED_KEY); } catch (_) { return null; } })();
+    const preferredIndex = ranked.findIndex(item => item.url === preferred);
+    if (preferredIndex > 0) ranked.unshift(ranked.splice(preferredIndex, 1)[0]);
+    return ranked;
+  }
   function toArrayBuffer(value) {
     if (value instanceof ArrayBuffer) return value;
     if (ArrayBuffer.isView(value)) return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
@@ -87,7 +131,10 @@
   }
   async function requestViaWisp(request) {
     let lastError = null;
-    for (const url of candidates()) {
+    const ranked = await rankedCandidates();
+    if (!ranked.length) throw new Error("No Wisp endpoint accepted a WebSocket handshake");
+    for (const candidate of ranked.slice(0, MAX_ENDPOINT_ATTEMPTS)) {
+      const url = candidate.url;
       try {
         const transport = await getTransport(url);
         const headers = {};
