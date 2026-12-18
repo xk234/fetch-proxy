@@ -2,7 +2,7 @@
 self.XKSW=self.XKSW||{};
 Object.assign(self.XKSW,{
  APP_NAME:"DexX FetchProxy",
- VERSION:"dexx-fetchproxy-4.9.41",
+ VERSION:"dexx-fetchproxy-4.9.42",
  DB_NAME:"xk-fetch-proxy",
  DB_VERSION:5,
  DB_STORE:"state",
